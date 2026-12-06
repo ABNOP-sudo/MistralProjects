@@ -1,0 +1,193 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #111;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  color: #eee;
+  user-select: none;
+}
+
+#game { display: block; width: 100vw; height: 100vh; cursor: crosshair; }
+
+/* ---------- HUD ---------- */
+#hud {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 10px 14px;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.hud-left { display: flex; flex-direction: column; gap: 4px; }
+#hud-day { font-size: 20px; font-weight: 700; text-shadow: 0 2px 4px #000; }
+#hud-phase { font-size: 14px; text-shadow: 0 2px 4px #000; }
+#hud-phase.night { color: #9db8ff; }
+#hud-phase.day { color: #ffd97a; }
+#hud-people { font-size: 14px; text-shadow: 0 2px 4px #000; }
+
+.hud-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+#hp-bar {
+  position: relative;
+  width: 260px;
+  height: 20px;
+  background: rgba(0,0,0,0.55);
+  border: 1px solid #555;
+  border-radius: 10px;
+  overflow: hidden;
+}
+#hp-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #4caf50, #8bc34a);
+  transition: width 0.2s;
+}
+#hp-fill.low { background: linear-gradient(90deg, #b71c1c, #e53935); }
+#hp-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  text-shadow: 0 1px 2px #000;
+}
+
+#hud-res {
+  display: flex;
+  gap: 14px;
+  font-size: 14px;
+  background: rgba(0,0,0,0.5);
+  padding: 4px 12px;
+  border-radius: 8px;
+}
+
+/* ---------- Build menu ---------- */
+#build-menu {
+  position: fixed;
+  right: 14px;
+  top: 90px;
+  background: rgba(20, 18, 16, 0.92);
+  border: 1px solid #5a4a35;
+  border-radius: 10px;
+  padding: 12px;
+  width: 210px;
+  z-index: 11;
+}
+#build-menu.hidden { display: none; }
+#build-menu h3 { font-size: 15px; margin-bottom: 8px; }
+.dim { color: #999; font-weight: 400; font-size: 12px; }
+
+#build-list { display: flex; flex-direction: column; gap: 6px; }
+.build-btn {
+  background: #2e2a24;
+  border: 1px solid #5a4a35;
+  color: #eee;
+  padding: 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: left;
+  font-size: 14px;
+  font-family: inherit;
+}
+.build-btn small { color: #b5a58a; font-size: 11px; }
+.build-btn:hover { background: #3d382f; }
+.build-btn.selected { border-color: #ffb23e; background: #463c2c; }
+
+/* ---------- Hints & toasts ---------- */
+#hint {
+  position: fixed;
+  bottom: 90px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 15px;
+  background: rgba(0,0,0,0.65);
+  padding: 6px 16px;
+  border-radius: 8px;
+  pointer-events: none;
+  z-index: 10;
+}
+#hint:empty { display: none; }
+
+#toasts {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+  z-index: 12;
+}
+.toast {
+  background: rgba(20, 20, 25, 0.9);
+  border: 1px solid #444;
+  padding: 7px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: all 0.3s;
+  max-width: 70vw;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+
+/* ---------- Damage vignette ---------- */
+#vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 120px rgba(0,0,0,0.4);
+  z-index: 9;
+}
+#vignette.flash { animation: flash 0.4s; }
+@keyframes flash {
+  0% { box-shadow: inset 0 0 150px rgba(180, 20, 20, 0.85); }
+  100% { box-shadow: inset 0 0 120px rgba(0,0,0,0.4); }
+}
+
+/* ---------- Screens ---------- */
+#screen {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 10, 8, 0.9);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  z-index: 20;
+  text-align: center;
+}
+#screen.hidden { display: none; }
+.screen-box h1 { font-size: 42px; margin-bottom: 14px; text-shadow: 0 3px 8px #000; }
+.screen-box p { margin: 6px 0; font-size: 16px; }
+.controls { margin-top: 18px; line-height: 1.7; }
+.screen-btn {
+  background: #4caf50;
+  border: none;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+  padding: 14px 40px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.screen-btn:hover { background: #5cbf60; }

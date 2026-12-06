@@ -1,0 +1,337 @@
+import { TILE, MAP_W, MAP_H, WORLD_PX, PLAYER, DAY_LENGTH, NIGHT_LENGTH, SPAWN, BULLET, T } from './config.js';
+import { dist, randInt } from './utils.js';
+import { Input } from './input.js';
+import { Camera } from './camera.js';
+import { World, survivorNames } from './world.js';
+import { Player, nearestOf } from './player.js';
+import { Zombie, pickZombieSpawn } from './zombie.js';
+import { Survivor } from './survivor.js';
+import { Structures, STRUCTS, BUILD_ORDER } from './structures.js';
+import { Colony } from './colony.js';
+import { UI } from './ui.js';
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const darkness = document.createElement('canvas');
+const dctx = darkness.getContext('2d');
+
+class Game {
+  constructor() {
+    this.buildStatic = { STRUCTS, BUILD_ORDER };
+    this.ui = new UI(this);
+    this.camera = new Camera();
+    this.running = false;
+    this.lastTime = 0;
+    this.showStartScreen();
+  }
+
+  init() {
+    this.world = new World();
+    this.input = new Input(canvas);
+    this.structures = new Structures();
+    this.colony = new Colony();
+    this.zombies = [];
+    this.bullets = [];
+    this.survivors = [];
+    this.res = { wood: 20, scrap: 10, food: 10, meds: 2, ammo: 60 };
+    this.time = 0;
+    this.day = 1;
+    this.night = false;
+    this.buildMode = false;
+    this.spawnT = 0;
+    this.gameOverFlag = false;
+
+    const spawnTile = this.world.randomOpenTile();
+    const p = this.world.tileCenter(spawnTile.tx, spawnTile.ty);
+    this.player = new Player(p.x, p.y);
+
+    const names = survivorNames(this.world.survivorSpawns.length);
+    this.world.survivorSpawns.forEach((s, i) => {
+      this.survivors.push(new Survivor(s.x, s.y, names[i]));
+    });
+
+    this.camera.resize(canvas.width, canvas.height);
+  }
+
+  showStartScreen() {
+    this.ui.showScreen(
+      `<h1>🧟 ПОСЛЕДНИЙ РАССВЕТ</h1>
+       <p>2D выживание в зомби-апокалипсисе</p>
+       <div class="controls">
+         <p><b>WASD</b> — движение · <b>Мышь</b> — прицел · <b>ЛКМ</b> — стрелять</p>
+         <p><b>E</b> — лутать ящики / позвать выжившего</p>
+         <p><b>B</b> — стройка базы · <b>Q</b> — аптечка · <b>F</b> — поесть</p>
+         <p class="dim">Лутай дома, строй базу, находи выживших и селите их к себе.<br>
+         Ночью зомби становятся быстрее и злее. Продержись как можно дольше!</p>
+       </div>`,
+      '▶ Начать игру',
+      () => this.start(),
+    );
+  }
+
+  start() {
+    this.init();
+    this.ui.hideScreen();
+    this.ui.toast('Найди ящики с лутом в домах! 📦');
+    this.running = true;
+    this.lastTime = performance.now();
+    requestAnimationFrame((t) => this.loop(t));
+  }
+
+  restart() {
+    this.running = false;
+    this.start();
+  }
+
+  solid(x, y) {
+    const tx = Math.floor(x / TILE);
+    const ty = Math.floor(y / TILE);
+    return this.world.isSolid(tx, ty) || this.structures.isSolidTile(tx, ty);
+  }
+
+  solidForZombie(x, y) {
+    const tx = Math.floor(x / TILE);
+    const ty = Math.floor(y / TILE);
+    return this.world.isSolid(tx, ty) || this.structures.isSolidTile(tx, ty, true);
+  }
+
+  playerTile() {
+    return { tx: Math.floor(this.player.x / TILE), ty: Math.floor(this.player.y / TILE) };
+  }
+
+  loop(t) {
+    if (!this.running) return;
+    const dt = Math.min(0.05, (t - this.lastTime) / 1000);
+    this.lastTime = t;
+    this.update(dt);
+    this.draw();
+    this.ui.update();
+    this.input.endFrame();
+    requestAnimationFrame((tt) => this.loop(tt));
+  }
+
+  update(dt) {
+    if (this.gameOverFlag) return;
+
+    this.time += dt;
+    const cycle = DAY_LENGTH + NIGHT_LENGTH;
+    const wasNight = this.night;
+    this.night = this.time % cycle > DAY_LENGTH;
+    if (wasNight && !this.night) {
+      this.day++;
+      this.ui.toast(`☀️ День ${this.day}. Колония просыпается.`);
+      this.colony.newDay(this);
+    } else if (!wasNight && this.night) {
+      this.ui.toast('🌙 Наступает ночь... Зомби становятся агрессивнее!');
+    }
+
+    const mouseWorld = this.camera.toWorld(this.input.mouse.x, this.input.mouse.y);
+    this.camera.follow(this.player, WORLD_PX);
+
+    this.buildMode = this.ui.buildOpen;
+
+    if (this.input.pressed('KeyB')) this.ui.toggleBuild();
+    if (this.input.pressed('Escape')) this.ui.closeBuild();
+
+    if (this.input.pressed('KeyQ') && this.res.meds > 0 && this.player.hp < this.player.maxHp) {
+      this.res.meds--;
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + 40);
+      this.ui.toast('💊 Аптечка использована (+40 HP)');
+    }
+    if (this.input.pressed('KeyF') && this.res.food > 0 && this.player.hp < this.player.maxHp) {
+      this.res.food--;
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + 15);
+      this.ui.toast('🍖 Поел (+15 HP)');
+    }
+
+    this.player.update(dt, this.input, this.solid.bind(this), mouseWorld, this);
+
+    this.handleInteractions();
+    this.handleBuilding(mouseWorld);
+
+    for (const b of this.bullets) {
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.life -= dt;
+      const tx = Math.floor(b.x / TILE);
+      const ty = Math.floor(b.y / TILE);
+      if (b.life <= 0 || this.solidForZombie(b.x, b.y)) {
+        b.dead = true;
+        continue;
+      }
+      for (const z of this.zombies) {
+        if (!z.dead && dist(b.x, b.y, z.x, z.y) < z.radius + 3) {
+          z.hp -= BULLET.damage;
+          z.x += (b.vx / BULLET.speed) * 6;
+          z.y += (b.vy / BULLET.speed) * 6;
+          b.dead = true;
+          if (z.hp <= 0) {
+            z.dead = true;
+            z.dropLoot(this);
+          }
+          break;
+        }
+      }
+    }
+    this.bullets = this.bullets.filter((b) => !b.dead);
+    this.zombies = this.zombies.filter((z) => !z.dead);
+
+    for (const z of this.zombies) z.update(dt, this, this.night);
+    for (const s of this.survivors) s.update(dt, this, this.night);
+
+    this.spawnZombies(dt);
+
+    if (this.player.hp <= 0) {
+      this.gameOverFlag = true;
+      this.ui.gameOver(this.day);
+    }
+  }
+
+  handleInteractions() {
+    let hint = '';
+    const pr = PLAYER.pickupRange;
+
+    const crate = nearestOf(this.world.crates, this.player.x, this.player.y, pr);
+    const waiting = this.survivors.filter((s) => s.state === 'waiting');
+    const surv = nearestOf(waiting, this.player.x, this.player.y, 70);
+
+    if (this.input.pressed('KeyE')) {
+      if (crate) {
+        this.world.crates = this.world.crates.filter((c) => c !== crate);
+        this.lootCrate();
+      } else if (surv) {
+        surv.state = 'following';
+        this.ui.toast(`${surv.name} идёт за тобой! Отведи к кровати 🛏️`);
+      }
+    }
+
+    if (surv) hint = `[E] Позвать ${surv.name} идти за тобой`;
+    else if (crate) hint = '[E] Обыскать ящик';
+
+    this.ui.setHint(hint);
+  }
+
+  lootCrate() {
+    const rolls = randInt(2, 3);
+    const found = [];
+    for (let i = 0; i < rolls; i++) {
+      const roll = Math.random();
+      if (roll < 0.35) { const n = randInt(3, 8); this.res.wood += n; found.push(`🪵×${n}`); }
+      else if (roll < 0.6) { const n = randInt(1, 4); this.res.scrap += n; found.push(`🔧×${n}`); }
+      else if (roll < 0.8) { const n = randInt(1, 3); this.res.food += n; found.push(`🍖×${n}`); }
+      else if (roll < 0.92) { const n = randInt(10, 25); this.res.ammo += n; found.push(`🔫×${n}`); }
+      else { const n = 1; this.res.meds += n; found.push(`💊×${n}`); }
+    }
+    this.ui.toast(`Найдено: ${found.join(', ')}`);
+  }
+
+  handleBuilding(mouseWorld) {
+    if (!this.buildMode || !this.ui.selectedStruct) {
+      this.buildGhost = null;
+      return;
+    }
+    const tx = Math.floor(mouseWorld.x / TILE);
+    const ty = Math.floor(mouseWorld.y / TILE);
+    const valid = this.structures.canPlace(this.ui.selectedStruct, tx, ty, this.world, this.playerTile());
+    this.buildGhost = { type: this.ui.selectedStruct, tx, ty, valid };
+
+    if (this.input.mouse.clicked && valid) {
+      const ok = this.structures.place(this.ui.selectedStruct, tx, ty, this);
+      if (ok) this.ui.toast(`${STRUCTS[this.ui.selectedStruct].name} построена ✅`);
+    }
+  }
+
+  spawnZombies(dt) {
+    this.spawnT -= dt;
+    const interval = this.night ? SPAWN.nightInterval : SPAWN.dayInterval;
+    if (this.spawnT > 0 || this.zombies.length >= SPAWN.maxZombies) return;
+    this.spawnT = interval * 0.7;
+    const spot = pickZombieSpawn(this);
+    if (spot) this.zombies.push(new Zombie(spot.x, spot.y));
+  }
+
+  draw() {
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.save();
+    ctx.translate(-this.camera.x, -this.camera.y);
+
+    this.world.draw(ctx, this.camera);
+    this.structures.draw(ctx);
+
+    for (const s of this.survivors) s.draw(ctx, this.night);
+    for (const z of this.zombies) z.draw(ctx);
+    this.player.draw(ctx);
+
+    for (const b of this.bullets) {
+      ctx.fillStyle = '#ffe9a0';
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (this.buildGhost) {
+      this.structures.drawGhost(ctx, this.buildGhost.type, this.buildGhost.tx, this.buildGhost.ty, this.buildGhost.valid);
+    }
+
+    ctx.restore();
+    this.drawDarkness(w, h);
+  }
+
+  drawDarkness(w, h) {
+    const cycle = DAY_LENGTH + NIGHT_LENGTH;
+    const tInCycle = this.time % cycle;
+    let alpha = 0;
+    if (tInCycle > DAY_LENGTH) {
+      const nightT = tInCycle - DAY_LENGTH;
+      const fade = Math.min(1, Math.min(nightT, cycle - tInCycle) / 8);
+      alpha = 0.82 * fade;
+    }
+    if (alpha <= 0.01) return;
+
+    if (darkness.width !== w || darkness.height !== h) {
+      darkness.width = w;
+      darkness.height = h;
+    }
+    dctx.setTransform(1, 0, 0, 1, 0, 0);
+    dctx.clearRect(0, 0, w, h);
+    dctx.fillStyle = `rgba(6, 8, 24, ${alpha})`;
+    dctx.fillRect(0, 0, w, h);
+    dctx.globalCompositeOperation = 'destination-out';
+
+    const cut = (wx, wy, radius, strength = 1) => {
+      const sx = wx - this.camera.x;
+      const sy = wy - this.camera.y;
+      if (sx < -radius || sy < -radius || sx > w + radius || sy > h + radius) return;
+      const g = dctx.createRadialGradient(sx, sy, 0, sx, sy, radius);
+      g.addColorStop(0, `rgba(0,0,0,${0.95 * strength})`);
+      g.addColorStop(0.6, `rgba(0,0,0,${0.5 * strength})`);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      dctx.fillStyle = g;
+      dctx.beginPath();
+      dctx.arc(sx, sy, radius, 0, Math.PI * 2);
+      dctx.fill();
+    };
+
+    cut(this.player.x, this.player.y, 110, 0.8);
+    for (const l of this.structures.lights()) {
+      const flicker = 1 + Math.sin(this.time * 9 + l.tx) * 0.06;
+      cut(l.cx, l.cy, STRUCTS.torch.light * flicker);
+    }
+
+    dctx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(darkness, 0, 0);
+  }
+}
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  if (window.game) window.game.camera.resize(canvas.width, canvas.height);
+}
+window.addEventListener('resize', resize);
+resize();
+
+window.game = new Game();

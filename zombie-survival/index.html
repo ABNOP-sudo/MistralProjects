@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Последний Рассвет — зомби выживание</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud">
+    <div class="hud-left">
+      <div id="hud-day">День 1</div>
+      <div id="hud-phase" class="day">☀️ День</div>
+      <div id="hud-people">👥 0 · 🛏️ 0</div>
+    </div>
+    <div class="hud-center">
+      <div id="hp-bar"><div id="hp-fill"></div><span id="hp-text">100/100</span></div>
+      <div id="hud-res"></div>
+    </div>
+  </div>
+
+  <div id="build-menu" class="hidden">
+    <h3>🔨 Стройка <span class="dim">(B — закрыть)</span></h3>
+    <div id="build-list"></div>
+  </div>
+
+  <div id="hint"></div>
+  <div id="toasts"></div>
+  <div id="vignette"></div>
+
+  <div id="screen" class="hidden"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
