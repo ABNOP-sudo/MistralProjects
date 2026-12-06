@@ -49,6 +49,9 @@
   .muted { color: #9db39a; font-size: 12px; }
   .owned { color: #8fe08f; font-size: 12px; font-weight: bold; }
   .quest { padding: 8px; margin: 6px 0; border-radius: 6px; background: rgba(255,255,255,0.06); }
+  .amulet-table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+  .amulet-table th, .amulet-table td { padding: 5px 8px; border-bottom: 1px solid rgba(255,255,255,0.1); text-align: left; font-size: 13px; }
+  .amulet-table th { color: #ffcf4d; font-size: 12px; }
   .quest.active { border: 1px solid #ffcf4d; }
   .quest.done { opacity: 0.55; }
   .help { font-size: 12px; color: #cfe3c0; margin: 8px 0; text-align: center; }
@@ -88,6 +91,9 @@
     </div>
     <div class="panel" id="saves-panel" data-hidden="1">
       <div id="saves-body"></div>
+    </div>
+    <div class="panel" id="amulet-panel" data-hidden="1">
+      <div id="amulet-body"></div>
     </div>
   </div>
   <script src="game.js"></script>

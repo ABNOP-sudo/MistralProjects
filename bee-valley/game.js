@@ -207,6 +207,37 @@ const POLAR_TYPES = [
   { key: 'mobsSlain',   base: 8,    name: 'Победить мобов',         rewardBase: 25000 },
 ];
 
+// ---------------- Амулеты (как в оригинале: Лунный, Звёздный, Королевского жука) ----------------
+// Можно носить по одному амулету каждого типа одновременно
+const AMULET_STATS = {
+  pollen:   { name: 'Пыльца',                suffix: '%' },
+  capacity: { name: 'Вместимость сумки',     suffix: '%' },
+  speed:    { name: 'Скорость передвижения', suffix: '%' },
+  energy:   { name: 'Энергия пчёл',          suffix: '%' },
+  honey:    { name: 'Мёд за пыльцу',         suffix: '%' },
+  crit:     { name: 'Шанс крита',            suffix: '%' },
+};
+const AMULET_TIERS = [
+  { id: 'bronze',  name: 'Бронзовый',  color: '#cd8b4f', stats: 2, min: 5,  max: 10 },
+  { id: 'silver',  name: 'Серебряный', color: '#c9d2dc', stats: 2, min: 8,  max: 15 },
+  { id: 'gold',    name: 'Золотой',    color: '#ffd23f', stats: 3, min: 12, max: 22 },
+  { id: 'diamond', name: 'Алмазный',   color: '#8fe3ff', stats: 3, min: 18, max: 30 },
+  { id: 'supreme', name: 'Supreme',    color: '#c58fff', stats: 4, min: 25, max: 40 },
+];
+const AMULET_KINDS = {
+  moon:   { name: 'Лунный амулет',            portal: 'ЛУННЫЙ ГЕНЕРАТОР (E)', spaceName: 'Лунный генератор', priceMult: 1 },
+  star:   { name: 'Звёздный амулет',          portal: 'ЗВЁЗДНЫЙ АЛТАРЬ (E)',  spaceName: 'Звёздный алтарь',  priceMult: 5 },
+  beetle: { name: 'Амулет Королевского жука', portal: null,                  spaceName: null,               priceMult: 0 },
+};
+function amuletPrice(tierId, kind) {
+  const i = AMULET_TIERS.findIndex(t => t.id === tierId);
+  return Math.round(2000000 * Math.pow(10, i) * AMULET_KINDS[kind].priceMult);
+}
+// локации на карте
+const MOON_GEN = { x: 2660, y: 610 };    // у подножия горы
+const STAR_ALTAR = { x: 2930, y: 300 };  // вершина
+const KING_BEETLE = { x: 640, y: 1690 }; // логово жука между Грибным полем и полем синих цветов
+
 // грунтовые дорожки: улей → зоны → поля (рисуются под объектами)
 const PATHS = [
   [[210, 300], [470, 300], [470, 90], [2900, 90]],
@@ -291,12 +322,14 @@ function newState() {
     polarPower: 0,
     polarQuestsDone: 0,
     polarQuest: null,
+    amulets: { moon: null, star: null, beetle: null },
+    beetleKills: 0,
   };
 }
 
 // максимум энергии пчелы с учётом постоянной Полярной мощи (+3% за уровень)
 function beeMaxEnergy(def) {
-  return Math.round(def.energy * (1 + POLAR_POWER_STEP * (state.polarPower || 0)));
+  return Math.round(def.energy * (1 + POLAR_POWER_STEP * (state.polarPower || 0)) * amuletMult('energy'));
 }
 
 function beeGather(bee) {
@@ -307,6 +340,7 @@ function beeGather(bee) {
   g *= 1 + 0.5 * buffStacks('love');
   g *= 1 + 1.0 * buffStacks('melody');
   g *= 1 + 0.5 * pollenMarkStacks();
+  g *= amuletMult('pollen');
   return g;
 }
 
@@ -352,6 +386,11 @@ let markLinkTimer = 0;
 let fuzzBombs = [];
 let hazes = [];
 let triangles = [];
+let boss = null;
+let spaceMode = null; // null | 'moon' | 'star'
+let spacePlayer = { x: 480, y: 480 };
+let spaceStars = [];
+let pendingAmulet = null; // { kind, amulet } — ждёт решения в меню сравнения
 
 function fieldCenter(f) { return { x: f.x + FW(f) / 2, y: f.y + FH(f) / 2 }; }
 
@@ -428,7 +467,7 @@ function playerField() {
 }
 
 function getTool() { return TOOLS.find(t => t.id === state.tool); }
-function getBag()  { return BAGS.find(b => b.id === state.bag); }
+function getBag()  { const b = BAGS.find(b => b.id === state.bag); return Object.assign({}, b, { cap: Math.round(b.cap * amuletMult('capacity')) }); }
 function getBoots(){ return BOOTS.find(b => b.id === state.boots); }
 
 function msg(text) {
@@ -482,6 +521,51 @@ function flowerBoost(color) {
   return s ? 1 + s : 1;
 }
 
+// ---------------- Амулеты: эффекты ----------------
+// сумма статов по всем надетым амулетам (по одному каждого типа)
+function amuletStat(key) {
+  let v = 0;
+  for (const kind of Object.keys(AMULET_KINDS)) {
+    const a = state.amulets[kind];
+    if (a && a.stats && a.stats[key]) v += a.stats[key];
+  }
+  return v;
+}
+
+function amuletMult(key) { return 1 + amuletStat(key) / 100; }
+
+function amuletName(a) {
+  if (!a) return null;
+  const k = AMULET_KINDS[a.kind];
+  if (a.kind === 'beetle') return k.name;
+  return AMULET_TIERS.find(t => t.id === a.tier).name + ' ' + k.name.toLowerCase();
+}
+
+function amuletStatsText(a) {
+  return Object.keys(a.stats).map(k => AMULET_STATS[k].name + ' +' + a.stats[k] + '%').join(', ');
+}
+
+function rollAmulet(kind, tierId) {
+  const pool = Object.keys(AMULET_STATS);
+  let count, min, max;
+  if (kind === 'beetle') {
+    const kills = Math.min(state.beetleKills || 0, 100);
+    count = 3;
+    min = 15 + Math.floor(kills / 4);
+    max = 25 + Math.floor(kills / 2);
+  } else {
+    const t = AMULET_TIERS.find(x => x.id === tierId);
+    count = t.stats; min = t.min; max = t.max;
+  }
+  const stats = {};
+  let guard = 0;
+  while (Object.keys(stats).length < count && guard++ < 100) {
+    const k = pool[Math.floor(Math.random() * pool.length)];
+    stats[k] = min + Math.floor(Math.random() * (max - min + 1));
+  }
+  return { kind, tier: tierId || null, stats };
+}
+
 function icPercent() {
   // [IC] общая мгновенная конвертация временно отключена
   return 0;
@@ -508,7 +592,7 @@ function icBlue() {
 
 // мёд за пыльцу (Honey Per Pollen): Gifted Медовая пчела +25% за пчелу
 function honeyPerPollen() {
-  return 1 + 0.25 * countGifted('honey');
+  return (1 + 0.25 * countGifted('honey')) * amuletMult('honey');
 }
 
 function addPollen(amount, color, x, y) {
@@ -560,7 +644,7 @@ function spawnParticles(x, y, color, n) {
 // ---------------- Сбор инструментом ----------------
 function toolHit() {
   const tool = getTool();
-  let crit = Math.random() < (0.05 + 0.1 * buffStacks('focus') + 0.07 * buffStacks('precise_mark'));
+  let crit = Math.random() < (0.05 + 0.1 * buffStacks('focus') + 0.07 * buffStacks('precise_mark') + amuletStat('crit') / 100);
   const superCrit = crit && Math.random() < 0.02 * buffStacks('precision');
   let hits = 0;
   const r = tool.radius;
@@ -570,7 +654,7 @@ function toolHit() {
     if (fl.pollen <= 0) continue;
     const f = FIELDS.find(ff => ff.id === fl.field);
     if (!state.fields[f.id]) continue;
-    let amount = tool.rate * flowerBoost(fl.color) * (1 + 0.01 * buffStacks('balloon_aura')) * (1 + 0.5 * pollenMarkStacks());
+    let amount = tool.rate * flowerBoost(fl.color) * (1 + 0.01 * buffStacks('balloon_aura')) * (1 + 0.5 * pollenMarkStacks()) * amuletMult('pollen');
     if (superCrit) amount *= 10;
     else if (crit) amount *= 5;
     const got = addPollen(Math.min(amount, fl.pollen), fl.color, fl.x, fl.y);
@@ -590,6 +674,16 @@ function toolHit() {
       m.hp -= (tool.rate * 2 + 2) * (sniper ? 2 : 1);
       m.hitFlash = 0.15;
       if (m.hp <= 0) killMob(m);
+    }
+  }
+
+  // урон Королевскому жуку
+  if (boss && !boss.dead) {
+    const dx = boss.x - player.x, dy = boss.y - player.y;
+    if (dx * dx + dy * dy < (r + 16) * (r + 16)) {
+      boss.hp -= (tool.rate * 2 + 2) * (sniper ? 2 : 1);
+      boss.hitFlash = 0.15;
+      if (boss.hp <= 0) killBoss();
     }
   }
 }
@@ -894,6 +988,96 @@ function updateMob(m, dt) {
   m.x = Math.max(f.x + 10, Math.min(f.x + FW(f) - 10, m.x));
   m.y = Math.max(f.y + 10, Math.min(f.y + FH(f) - 10, m.y));
 }
+
+// ---------------- Королевский жук (босс с амулетом) ----------------
+function bossMaxHp() { return 25000 + 7500 * (state.beetleKills || 0); }
+
+function initBoss() {
+  boss = { x: KING_BEETLE.x, y: KING_BEETLE.y, hp: bossMaxHp(), dead: false, respawn: 0, hitFlash: 0, wander: Math.random() * 6, dir: 1 };
+}
+
+function updateBoss(dt) {
+  if (!boss) return;
+  boss.hitFlash = Math.max(0, boss.hitFlash - dt);
+  if (boss.dead) {
+    boss.respawn -= dt;
+    if (boss.respawn <= 0) {
+      Object.assign(boss, { hp: bossMaxHp(), dead: false, x: KING_BEETLE.x, y: KING_BEETLE.y });
+      msg('Королевский жук вернулся в логово!');
+    }
+    return;
+  }
+  boss.wander += (Math.random() - 0.5) * dt * 3;
+  let tx = boss.x + Math.cos(boss.wander) * 40;
+  let ty = boss.y + Math.sin(boss.wander) * 40;
+  const dxp = player.x - boss.x, dyp = player.y - boss.y;
+  const dp = Math.hypot(dxp, dyp);
+  if (dp < 220) { tx = player.x; ty = player.y; }
+  const dx = tx - boss.x, dy = ty - boss.y;
+  const d = Math.hypot(dx, dy) || 1;
+  const sp = dp < 220 ? 55 : 20;
+  boss.x += (dx / d) * sp * dt;
+  boss.y += (dy / d) * sp * dt;
+  boss.dir = dx > 0 ? 1 : -1;
+  boss.x = Math.max(KING_BEETLE.x - 200, Math.min(KING_BEETLE.x + 200, boss.x));
+  boss.y = Math.max(KING_BEETLE.y - 200, Math.min(KING_BEETLE.y + 200, boss.y));
+}
+
+function killBoss() {
+  boss.dead = true;
+  boss.respawn = 240;
+  const reward = 2000000 + 500000 * (state.beetleKills || 0);
+  addHoney(reward);
+  state.beetleKills = (state.beetleKills || 0) + 1;
+  state.stats.mobsSlain++;
+  spawnParticles(boss.x, boss.y, '#7a3fb0', 26);
+  msg('Королевский жук повержен! +' + fmt(reward) + ' мёда');
+  // шанс амулета 1/7 (≈14%), как в оригинале; качество растёт с числом побед
+  if (Math.random() < 1 / 7) {
+    const a = rollAmulet('beetle');
+    if (openAmuletCompare('beetle', a)) {
+      msg('Жук оставил амулет! Сравните его со старым');
+    }
+  } else {
+    msg('Жук не оставил амулета (шанс 1/7). Побед больше — амулет лучше!');
+  }
+  saveGame();
+  renderShop();
+}
+
+// ---------------- Космос (локация покупки Лунных и Звёздных амулетов) ----------------
+function initSpaceStars() {
+  spaceStars = [];
+  for (let i = 0; i < 130; i++) {
+    spaceStars.push({ x: Math.random() * 960, y: Math.random() * 600, r: 0.5 + Math.random() * 1.6, tw: Math.random() * Math.PI * 2 });
+  }
+}
+
+function enterSpace(kind) {
+  spaceMode = kind;
+  spacePlayer = { x: 480, y: 490 };
+  closePanels();
+  msg(AMULET_KINDS[kind].spaceName + ' переносит тебя в космос...');
+}
+
+function exitSpace() {
+  spaceMode = null;
+  msg('Ты возвращаешься на землю');
+}
+
+function buyAmulet(kind, tierId) {
+  const tier = AMULET_TIERS.find(t => t.id === tierId);
+  const price = amuletPrice(tierId, kind);
+  if (state.honey < price) { msg('Не хватает мёда на ' + tier.name.toLowerCase() + ' амулет (нужно ' + fmt(price) + ')!'); return false; }
+  if (pendingAmulet) { msg('Сначала решите судьбу предыдущего амулета!'); return false; }
+  state.honey -= price;
+  const a = rollAmulet(kind, tierId);
+  openAmuletCompare(kind, a);
+  saveGame();
+  return true;
+}
+
+function spacePedestalPos(i) { return { x: 130 + i * 175, y: 250 }; }
 
 /* [IC] функция временно отключена
 function useInstantConverter(c) {
@@ -1354,16 +1538,44 @@ function update(dt) {
   if (keys['a'] || keys['arrowleft']) ix -= 1;
   if (keys['d'] || keys['arrowright']) ix += 1;
   const hs = buffStacks('haste');
-  const sp = 190 * getBoots().speed * (hs ? 1.3 + 0.1 * hs : 1);
-  if (ix || iy) {
+  const sp = 190 * getBoots().speed * (hs ? 1.3 + 0.1 * hs : 1) * amuletMult('speed');
+  if (spaceMode) {
+    // космос: движение и покупка амулетов
+    if (ix || iy) {
+      const l = Math.hypot(ix, iy);
+      spacePlayer.x += (ix / l) * 150 * dt;
+      spacePlayer.y += (iy / l) * 150 * dt;
+      player.dir = ix !== 0 ? Math.sign(ix) : player.dir;
+      player.anim += dt * 10;
+    }
+    spacePlayer.x = Math.max(40, Math.min(920, spacePlayer.x));
+    spacePlayer.y = Math.max(120, Math.min(570, spacePlayer.y));
+    if (keys['e'] && !pendingAmulet) {
+      if (Math.hypot(spacePlayer.x - 480, spacePlayer.y - 545) < 75) {
+        exitSpace();
+        keys['e'] = false;
+      } else {
+        for (let i = 0; i < AMULET_TIERS.length; i++) {
+          const pp = spacePedestalPos(i);
+          if (Math.hypot(spacePlayer.x - pp.x, spacePlayer.y - pp.y) < 80) {
+            buyAmulet(spaceMode, AMULET_TIERS[i].id);
+            keys['e'] = false;
+            break;
+          }
+        }
+      }
+    }
+  } else if (ix || iy) {
     const l = Math.hypot(ix, iy);
     player.x += (ix / l) * sp * dt;
     player.y += (iy / l) * sp * dt;
     player.dir = ix !== 0 ? Math.sign(ix) : player.dir;
     player.anim += dt * 10;
   }
-  player.x = Math.max(10, Math.min(WORLD.w - 10, player.x));
-  player.y = Math.max(10, Math.min(WORLD.h - 10, player.y));
+  if (!spaceMode) {
+    player.x = Math.max(10, Math.min(WORLD.w - 10, player.x));
+    player.y = Math.max(10, Math.min(WORLD.h - 10, player.y));
+  }
 
   // бафы
   for (const k of Object.keys(state.buffs)) {
@@ -1374,7 +1586,7 @@ function update(dt) {
 
   // сбор
   state.cdTimer -= dt;
-  const gathering = keys[' '] || mouse.down;
+  const gathering = (keys[' '] || mouse.down) && !spaceMode;
   if (gathering && state.cdTimer <= 0) {
     state.cdTimer = getTool().cd;
     toolHit();
@@ -1383,7 +1595,7 @@ function update(dt) {
   // конвертация
   // [IC] for (const id in state.ic) state.ic[id] = Math.max(0, state.ic[id] - dt);
   const dHive = Math.hypot(player.x - HIVE.x, player.y - HIVE.y);
-  if (dHive < 80 && state.pollen > 0 && keys['e']) {
+  if (!spaceMode && dHive < 80 && state.pollen > 0 && keys['e']) {
     const converted = Math.floor(state.pollen * honeyPerPollen());
     addHoney(converted);
     state.pollen = 0;
@@ -1400,7 +1612,7 @@ function update(dt) {
 
   // Полярный медведь — разговор по E
   const dBear = Math.hypot(player.x - POLAR_BEAR.x, player.y - POLAR_BEAR.y);
-  if (dBear < 90 && keys['e']) {
+  if (!spaceMode && dBear < 90 && keys['e']) {
     togglePanel('quests-panel');
     msg('Полярный медведь: ' + (state.polarQuest
       ? '«' + state.polarQuest.name + '» — ' + fmt(Math.min(state.stats[state.polarQuest.key] || 0, state.polarQuest.need)) + '/' + fmt(state.polarQuest.need)
@@ -1413,6 +1625,15 @@ function update(dt) {
 
   // мобы
   for (const m of mobs) updateMob(m, dt);
+
+  // босс
+  updateBoss(dt);
+
+  // порталы в космос (E рядом)
+  if (!spaceMode && keys['e']) {
+    if (Math.hypot(player.x - MOON_GEN.x, player.y - MOON_GEN.y) < 80) { enterSpace('moon'); keys['e'] = false; }
+    else if (Math.hypot(player.x - STAR_ALTAR.x, player.y - STAR_ALTAR.y) < 80) { enterSpace('star'); keys['e'] = false; }
+  }
 
   // цветочный реген
   for (const fl of flowers) {
@@ -1523,6 +1744,8 @@ function snapshotData() {
     polarPower: state.polarPower,
     polarQuestsDone: state.polarQuestsDone,
     polarQuest: state.polarQuest,
+    amulets: state.amulets,
+    beetleKills: state.beetleKills,
   };
 }
 
@@ -1533,7 +1756,8 @@ function describeSave(s) {
   const totalFields = FIELDS.length;
   const d = new Date(s.meta && s.meta.savedAt ? s.meta.savedAt : Date.now());
   const dd = String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-  return 'Мёд: ' + fmt(s.honey || 0) + ' · Пчёл: ' + bees.length + (gifted ? ' (' + gifted + '\u2605)' : '') + ' · Поля: ' + fields + '/' + totalFields + ' · Улей: ' + (s.hiveSlots || 25) + '/50' + ((s.polarPower || 0) > 0 ? ' · Поляр. мощь +' + (s.polarPower * 5) + '%' : '') + ' · ' + dd;
+  const amuletCount = Object.values(s.amulets || {}).filter(Boolean).length;
+  return 'Мёд: ' + fmt(s.honey || 0) + ' · Пчёл: ' + bees.length + (gifted ? ' (' + gifted + '\u2605)' : '') + ' · Поля: ' + fields + '/' + totalFields + ' · Улей: ' + (s.hiveSlots || 25) + '/50' + ((s.polarPower || 0) > 0 ? ' · Поляр. мощь +' + (s.polarPower * 5) + '%' : '') + (amuletCount ? ' · Амулетов: ' + amuletCount : '') + ' · ' + dd;
 }
 
 function readSlot(n) {
@@ -1568,6 +1792,7 @@ function loadSlot(n) {
   state.stats = Object.assign(fresh.stats, s.stats || {});
   if (!state.polarQuest) newPolarQuest();
   state.buffs = {};
+  initBoss();
   state.bees = (s.bees || []).map(b => newBee(b.id, b.gifted));
   initFlowers();
   initMobs();
@@ -1821,6 +2046,9 @@ function initDecor() {
     if (nearPath(x, y, 26)) bad = true;
     if (Math.hypot(x - POND.x, y - POND.y) < POND.rx + 30) bad = true;
     if (Math.hypot(x - POLAR_BEAR.x, y - POLAR_BEAR.y) < 70) bad = true;
+    if (Math.hypot(x - MOON_GEN.x, y - MOON_GEN.y) < 70) bad = true;
+    if (Math.hypot(x - STAR_ALTAR.x, y - STAR_ALTAR.y) < 70) bad = true;
+    if (Math.hypot(x - KING_BEETLE.x, y - KING_BEETLE.y) < 110) bad = true;
     if (bad) continue;
     const z = zoneAt(x, y);
     const zid = z ? z.id : 'grass';
@@ -1955,8 +2183,122 @@ function drawBeeSprite(x, y, bee, scale) {
   ctx.restore();
 }
 
+// космос: локация покупки Лунных и Звёздных амулетов
+function drawSpace() {
+  const W = 960, H = 600;
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#0a0e2a');
+  g.addColorStop(0.6, '#181243');
+  g.addColorStop(1, '#241452');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  // туманности
+  for (const [nx, ny, nr, col] of [[220, 150, 130, 'rgba(120,80,220,0.14)'], [700, 220, 160, 'rgba(60,140,220,0.12)'], [480, 90, 100, 'rgba(220,80,180,0.10)']]) {
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.ellipse(nx, ny, nr, nr * 0.55, 0.5, 0, Math.PI * 2); ctx.fill();
+  }
+  // звёзды
+  for (const s of spaceStars) {
+    ctx.globalAlpha = 0.5 + 0.5 * Math.abs(Math.sin(s.tw + time * 1.5));
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // планета-земля далеко снизу
+  ctx.fillStyle = '#2d5a9e';
+  ctx.beginPath(); ctx.arc(480, 760, 220, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#4d8f4f';
+  ctx.beginPath(); ctx.ellipse(420, 640, 60, 24, 0.4, 0, Math.PI * 2); ctx.ellipse(560, 660, 40, 16, -0.3, 0, Math.PI * 2); ctx.fill();
+
+  // заголовок
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 18px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(AMULET_KINDS[spaceMode].spaceName + ' — выбери амулет (E)', 480, 42);
+  ctx.font = '12px sans-serif';
+  ctx.fillStyle = '#a9b8e8';
+  ctx.fillText('Цена растёт с тиром, статы случайные. Можно носить Лунный, Звёздный и Амулет жука одновременно', 480, 62);
+
+  // пьедесталы с амулетами
+  AMULET_TIERS.forEach((t, i) => {
+    const pp = spacePedestalPos(i);
+    const price = amuletPrice(t.id, spaceMode);
+    const afford = state.honey >= price;
+    const near = Math.hypot(spacePlayer.x - pp.x, spacePlayer.y - pp.y) < 80;
+    ctx.fillStyle = 'rgba(255,255,255,0.10)';
+    ctx.fillRect(pp.x - 34, pp.y + 16, 68, 60);
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.fillRect(pp.x - 34, pp.y + 16, 68, 8);
+    // амулет
+    const bob = Math.sin(time * 2 + i) * 5;
+    ctx.fillStyle = t.color;
+    ctx.beginPath();
+    ctx.arc(pp.x, pp.y - 24 + bob, 20, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.beginPath(); ctx.ellipse(pp.x - 7, pp.y - 31 + bob, 6, 9, -0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(pp.x, pp.y - 24 + bob, 20, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.fillText(t.name, pp.x, pp.y + 100);
+    ctx.font = '12px sans-serif';
+    ctx.fillStyle = afford ? '#7ee87e' : '#ff8a8a';
+    ctx.fillText(fmt(price) + ' мёда', pp.x, pp.y + 116);
+    ctx.font = '11px sans-serif';
+    ctx.fillStyle = '#cdd6ff';
+    ctx.fillText(t.stats + ' стата · +' + t.min + '…' + t.max + '%', pp.x, pp.y + 130);
+    if (near) {
+      ctx.fillStyle = '#ffd94d';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText('E — получить', pp.x, pp.y - 56 + bob);
+    }
+  });
+
+  // портал возврата
+  const nearExit = Math.hypot(spacePlayer.x - 480, spacePlayer.y - 545) < 75;
+  ctx.strokeStyle = nearExit ? '#ffd94d' : '#8fb0ff';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.ellipse(480, 545, 60, 22, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(143,176,255,0.4)';
+  ctx.beginPath(); ctx.ellipse(480, 545, 44, 15 + Math.sin(time * 3) * 3, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.fillText('ВЕРНУТЬСЯ НА ЗЕМЛЮ (E)', 480, 585);
+
+  // астронавт (игрок)
+  const bob2 = Math.sin(player.anim) * 2;
+  drawShadow(spacePlayer.x, spacePlayer.y + 14, 12, 5, 0.3);
+  ctx.save();
+  ctx.translate(spacePlayer.x, spacePlayer.y + bob2);
+  ctx.fillStyle = '#e8ecf4';
+  ctx.beginPath(); ctx.arc(0, -6, 13, 0, Math.PI * 2); ctx.fill();
+  ctx.fillRect(-10, 4, 20, 12);
+  ctx.fillStyle = '#22304a';
+  ctx.beginPath(); ctx.ellipse(player.dir * 4, -8, 7, 5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#c9d2e2';
+  ctx.fillRect(-16, -4, 5, 12);
+  ctx.fillRect(11, -4, 5, 12);
+  ctx.restore();
+
+  // HUD: мёд и пыльца
+  const bag = getBag();
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.fillRect(8, 8, 260, 50);
+  ctx.fillStyle = '#ffcf4d';
+  ctx.font = 'bold 14px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('Мёд: ' + fmt(state.honey), 16, 30);
+  ctx.fillStyle = '#fff';
+  ctx.font = '12px sans-serif';
+  ctx.fillText('Пыльца: ' + fmt(state.pollen) + ' / ' + fmt(bag.cap), 16, 48);
+}
+
 function render() {
   const W = 960, H = 600;
+  if (spaceMode) { drawSpace(); return; }
   ctx.fillStyle = '#6da24f';
   ctx.fillRect(0, 0, W, H);
 
@@ -2526,6 +2868,103 @@ function render() {
     }
   }
 
+  // Лунный генератор
+  {
+    const m = MOON_GEN;
+    drawShadow(m.x, m.y + 24, 30, 9, 0.25);
+    ctx.fillStyle = '#8ea3b8';
+    ctx.fillRect(m.x - 22, m.y - 20, 44, 44);
+    ctx.fillStyle = '#6f8399';
+    ctx.fillRect(m.x - 22, m.y - 20, 44, 8);
+    ctx.fillStyle = '#cfe6ff';
+    ctx.beginPath(); ctx.arc(m.x, m.y + 2, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#9db4cc';
+    ctx.beginPath(); ctx.arc(m.x - 4, m.y - 2, 4, 0, Math.PI * 2); ctx.arc(m.x + 5, m.y + 6, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('ЛУННЫЙ ГЕНЕРАТОР (E)', m.x, m.y + 44);
+  }
+
+  // Звёздный алтарь
+  {
+    const s = STAR_ALTAR;
+    drawShadow(s.x, s.y + 26, 30, 9, 0.25);
+    ctx.fillStyle = '#cfd8e6';
+    ctx.fillRect(s.x - 10, s.y - 14, 20, 40);
+    ctx.fillStyle = '#ffd94d';
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) {
+      const a = -Math.PI / 2 + i * Math.PI * 2 / 5;
+      const a2 = a + Math.PI / 5;
+      ctx.lineTo(s.x + Math.cos(a) * 16, s.y - 26 + Math.sin(a) * 16);
+      ctx.lineTo(s.x + Math.cos(a2) * 7, s.y - 26 + Math.sin(a2) * 7);
+    }
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('ЗВЁЗДНЫЙ АЛТАРЬ (E)', s.x, s.y + 46);
+  }
+
+  // логово Королевского жука
+  {
+    const l = KING_BEETLE;
+    ctx.fillStyle = 'rgba(60,30,80,0.45)';
+    ctx.beginPath(); ctx.ellipse(l.x, l.y + 6, 90, 46, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#4a2f5e';
+    ctx.beginPath(); ctx.ellipse(l.x, l.y, 60, 28, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#33203f';
+    ctx.beginPath(); ctx.ellipse(l.x, l.y + 6, 30, 14, 0, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Королевский жук (босс)
+  if (boss) {
+    const b = boss;
+    if (b.dead) {
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Жук возродится через ' + Math.ceil(b.respawn) + 'с', b.x, b.y - 50);
+    } else {
+      const bob = Math.sin(time * 2.4) * 3;
+      drawShadow(b.x, b.y + 26, 34, 10, 0.3);
+      ctx.save();
+      ctx.translate(b.x, b.y + bob);
+      ctx.fillStyle = b.hitFlash > 0 ? '#ffd0ff' : '#5e2f86';
+      ctx.beginPath(); ctx.ellipse(0, 0, 32, 22, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#3a1d55';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(0, 22); ctx.stroke();
+      ctx.fillStyle = b.hitFlash > 0 ? '#ffe6ff' : '#7a3fb0';
+      ctx.beginPath(); ctx.arc(b.dir * 26, -14, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#d9c7ee';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(b.dir * 30, -22); ctx.quadraticCurveTo(b.dir * 44, -34, b.dir * 38, -42); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(b.dir * 32, -20); ctx.quadraticCurveTo(b.dir * 50, -26, b.dir * 54, -36); ctx.stroke();
+      // корона
+      ctx.fillStyle = '#ffcf4d';
+      ctx.fillRect(b.dir * 20, -32, 12, 5);
+      ctx.beginPath();
+      ctx.moveTo(b.dir * 20, -32); ctx.lineTo(b.dir * 22, -38); ctx.lineTo(b.dir * 25, -32);
+      ctx.moveTo(b.dir * 25, -32); ctx.lineTo(b.dir * 28, -38); ctx.lineTo(b.dir * 31, -32);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(b.dir * 30, -16, 2.4, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      // HP-бар
+      const frac = Math.max(0, b.hp / bossMaxHp());
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.fillRect(b.x - 40, b.y - 46, 80, 7);
+      ctx.fillStyle = '#c86bff';
+      ctx.fillRect(b.x - 40, b.y - 46, 80 * frac, 7);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('КОРОЛЕВСКИЙ ЖУК', b.x, b.y - 52);
+    }
+  }
+
   // частицы
   for (const p of particles) {
     ctx.globalAlpha = Math.min(1, p.ttl * 2);
@@ -2590,8 +3029,11 @@ function render() {
   // ---- HUD ----
   const bag = getBag();
   const slotsHud = state.hiveSlots || 25;
+  const hasPolar = state.polarPower > 0 || state.polarQuest;
+  const equipped = Object.values(state.amulets).filter(Boolean);
+  const hudH = 104 + (hasPolar ? 22 : 0) + (equipped.length ? 22 : 0);
   ctx.fillStyle = 'rgba(0,0,0,0.55)';
-  ctx.fillRect(8, 8, 330, slotsHud > 25 || state.polarPower > 0 ? 126 : 104);
+  ctx.fillRect(8, 8, 330, hudH);
   ctx.fillStyle = '#ffcf4d';
   ctx.font = 'bold 16px sans-serif';
   ctx.textAlign = 'left';
@@ -2607,11 +3049,15 @@ function render() {
     ctx.fillStyle = '#a8e6a1';
     ctx.fillText('Квест «' + q.name + '»: ' + questProgress(q).map(p => fmt(p.have) + '/' + fmt(p.need)).join(', '), 16, 104);
   }
-  if (state.polarPower > 0 || state.polarQuest) {
+  if (hasPolar) {
     ctx.fillStyle = '#cfe6ff';
     ctx.fillText(state.polarQuest
       ? 'Полярный медведь: ' + state.polarQuest.name + ' ' + fmt(Math.min(state.stats[state.polarQuest.key] || 0, state.polarQuest.need)) + '/' + fmt(state.polarQuest.need)
       : 'Полярная мощь: +' + (state.polarPower * 5) + '% энергии пчёл', 16, 122);
+  }
+  if (equipped.length) {
+    ctx.fillStyle = '#e8d9ff';
+    ctx.fillText('Амулеты: ' + equipped.map(a => amuletName(a)).join(', '), 16, hasPolar ? 140 : 122);
   }
 
   // бафы
@@ -2647,6 +3093,64 @@ function render() {
 }
 
 // ---------------- UI ----------------
+// меню сравнения амулетов (как в оригинале: статы старого и нового + заменить/оставить)
+function openAmuletCompare(kind, amulet) {
+  if (pendingAmulet) { msg('Сначала решите судьбу предыдущего амулета!'); return false; }
+  pendingAmulet = { kind, amulet };
+  renderAmuletCompare();
+  return true;
+}
+
+function renderAmuletCompare() {
+  if (typeof document === 'undefined' || !pendingAmulet) return;
+  const panel = document.getElementById('amulet-body');
+  if (!panel) return;
+  const { kind, amulet } = pendingAmulet;
+  const old = state.amulets[kind];
+  const isNewBeetle = kind === 'beetle';
+  const newColor = isNewBeetle ? '#7a3fb0' : AMULET_TIERS.find(t => t.id === amulet.tier).color;
+  const newTitle = isNewBeetle ? 'Новый: Амулет Королевского жука' : 'Новый: ' + amuletName(amulet);
+  let html = '<h3 style="color:' + newColor + '">' + newTitle + '</h3>';
+  html += '<table class="amulet-table"><tr><th>Стат</th><th>Старый</th><th>Новый</th></tr>';
+  const keys = Array.from(new Set([...Object.keys(old ? old.stats : {}), ...Object.keys(amulet.stats)]));
+  for (const k of keys) {
+    const ov = old && old.stats[k] ? '+' + old.stats[k] + '%' : '—';
+    const nv = amulet.stats[k] ? '+' + amulet.stats[k] + '%' : '—';
+    const better = (amulet.stats[k] || 0) > ((old && old.stats[k]) || 0);
+    const worse = (amulet.stats[k] || 0) < ((old && old.stats[k]) || 0);
+    html += '<tr><td>' + AMULET_STATS[k].name + '</td><td>' + ov + '</td><td style="color:' + (better ? '#7ee87e' : worse ? '#ff8a8a' : '#fff') + '">' + nv + '</td></tr>';
+  }
+  if (!old) html += '<tr><td colspan="3" class="muted">Старого амулета этого типа нет</td></tr>';
+  html += '</table>';
+  html += '<div style="margin-top:10px;display:flex;gap:8px">' +
+    '<button onclick="replaceAmulet()">✔ Заменить</button>' +
+    '<button class="alt" onclick="keepAmulet()">✖ Оставить старый</button></div>';
+  if (kind === 'beetle') html += '<div class="muted" style="margin-top:6px">Амулет жука: шанс выпадения 1/7, качество растёт с каждой победой (сейчас ' + (state.beetleKills || 0) + ')</div>';
+  panel.innerHTML = html;
+  const wrap = document.getElementById('amulet-panel');
+  if (wrap && wrap.dataset.hidden === '1') {
+    wrap.dataset.hidden = '0';
+    wrap.style.display = 'block';
+  }
+}
+
+function replaceAmulet() {
+  if (!pendingAmulet) return;
+  state.amulets[pendingAmulet.kind] = pendingAmulet.amulet;
+  msg('Надет ' + amuletName(pendingAmulet.amulet) + '!');
+  pendingAmulet = null;
+  if (typeof document !== 'undefined') closePanels();
+  saveGame();
+  renderShop();
+}
+
+function keepAmulet() {
+  if (!pendingAmulet) return;
+  msg('Старый амулет оставлен, новый выброшен');
+  pendingAmulet = null;
+  if (typeof document !== 'undefined') closePanels();
+}
+
 function renderShop() {
   if (typeof document === 'undefined') return;
   const panel = document.getElementById('shop-body');
@@ -2675,6 +3179,15 @@ function renderShop() {
     for (const h of HATS) {
       const owned = HATS.findIndex(x => x.id === h.id) <= HATS.findIndex(x => x.id === state.hat);
       html += shopRow(h.name, '-' + Math.round((1 - h.cdr) * 100) + '% кулдаун', h.price, owned, 'buyHat(\'' + h.id + '\')');
+    }
+    html += '<h3>Амулеты (по одному каждого типа, как в оригинале)</h3>';
+    for (const kind of Object.keys(AMULET_KINDS)) {
+      const a = state.amulets[kind];
+      if (a) {
+        html += '<div class="shop-row"><div><b style="color:' + (kind === 'beetle' ? '#7a3fb0' : AMULET_TIERS.find(t => t.id === a.tier).color) + '">' + amuletName(a) + '</b><div class="muted">' + amuletStatsText(a) + '</div></div></div>';
+      } else {
+        html += '<div class="shop-row"><div><b>' + AMULET_KINDS[kind].name + '</b><div class="muted">не надет' + (kind === 'beetle' ? ' — шанс 1/7 с Королевского жука' : ' — купите в космосе (Лунный генератор / Звёздный алтарь)') + '</div></div></div>';
+      }
     }
   } else if (tab === 'eggs') {
     html += '<h3>Яйца</h3>';
@@ -2836,7 +3349,8 @@ function togglePanel(id, tab) {
 }
 
 function closePanels() {
-  for (const pid of ['shop-panel', 'quests-panel', 'saves-panel']) {
+  if (typeof document === 'undefined') return;
+  for (const pid of ['shop-panel', 'quests-panel', 'saves-panel', 'amulet-panel']) {
     const p = document.getElementById(pid);
     if (!p) continue;
     p.dataset.hidden = '1';
@@ -2845,6 +3359,25 @@ function closePanels() {
 }
 
 // ---------------- Панель слотов сохранений ----------------
+// код переноса сейва между устройствами: 'BVS1.' + base64(JSON)
+function exportSaveCode() {
+  const data = snapshotData();
+  data.meta = { savedAt: Date.now(), desc: describeSave(data) };
+  return 'BVS1.' + btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+}
+
+function importSaveCode(code, slot) {
+  try {
+    const s = String(code || '').trim();
+    if (!s.startsWith('BVS1.')) return false;
+    const data = JSON.parse(decodeURIComponent(escape(atob(s.slice(5)))));
+    if (typeof data.honey !== 'number' || !Array.isArray(data.bees)) return false;
+    data.meta = { savedAt: Date.now(), desc: describeSave(data) };
+    localStorage.setItem(slotKey(slot), JSON.stringify(data));
+    return true;
+  } catch (e) { return false; }
+}
+
 function renderSaves() {
   const body = document.getElementById('saves-body');
   let html = '<h3>💾 Слоты сохранений</h3>';
@@ -2865,6 +3398,12 @@ function renderSaves() {
     if (s) html += '<button class="alt" data-slot="' + i + '" data-act="delete">🗑 Удалить</button>';
     html += '</div></div>';
   }
+  html += '<h3>🔁 Перенос между устройствами</h3>';
+  html += '<div class="muted">Экспорт создаёт код активного слота — скопируйте его и вставьте на другом устройстве, затем нажмите «Импорт» (сейв запишется в активный слот).</div>';
+  html += '<textarea id="save-io" style="width:95%;min-height:64px;margin-top:6px;background:#141a24;color:#dfe7f2;border:1px solid #3a4a61;border-radius:6px;font-size:11px;word-break:break-all" placeholder="Код сейва BVS1..."></textarea>';
+  html += '<div style="margin-top:6px;display:flex;gap:6px">' +
+    '<button data-slot="' + activeSlot + '" data-act="export">📤 Экспорт активного слота</button>' +
+    '<button class="alt" data-slot="' + activeSlot + '" data-act="import">📥 Импорт в активный слот</button></div>';
   body.innerHTML = html;
   body.querySelectorAll('button[data-slot]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -2879,6 +3418,22 @@ function renderSaves() {
         renderSaves();
       } else if (act === 'delete') {
         if (confirm('Удалить слот ' + n + '?')) { deleteSlot(n); renderSaves(); }
+      } else if (act === 'export') {
+        const ta = document.getElementById('save-io');
+        ta.value = exportSaveCode();
+        ta.focus();
+        ta.select();
+        msg('Код сейва готов — скопируйте его (Ctrl+C)');
+      } else if (act === 'import') {
+        const ta = document.getElementById('save-io');
+        if (importSaveCode(ta.value, activeSlot)) {
+          loadSlot(activeSlot);
+          if (state.bees.length === 0) state.bees.push(newBee('basic', false));
+          msg('Сейв импортирован в слот ' + activeSlot + '!');
+          renderSaves();
+        } else {
+          msg('Неверный код сейва! Ожидается строка вида BVS1...');
+        }
       }
     });
   });
@@ -2893,7 +3448,7 @@ function initInput(canvas) {
     if (k === 'b') togglePanel('shop-panel', 'tools');
     if (k === 'q') togglePanel('quests-panel');
     if (k === 'p') toggleSprinkler();
-    if (k === 'escape') closePanels();
+    if (k === 'escape') { if (spaceMode) exitSpace(); closePanels(); }
     if (k === 'n' && e.shiftKey) resetSave();
     checkQuests();
     checkPolarQuests();
@@ -2926,6 +3481,8 @@ function init() {
   initMobs();
   makeGrassPattern();
   initDecor();
+  initSpaceStars();
+  initBoss();
   if (state.bees.length === 0) {
     state.bees.push(newBee('basic', false));
   }
@@ -2986,6 +3543,13 @@ if (typeof module !== 'undefined' && module.exports) {
     icRed, icBlue, honeyPerPollen,
     saveGame, readSlot, loadSlot, switchSlot, deleteSlot, describeSave, migrateLegacySave, resetSave,
     HIVE_SLOT_COST, buyHiveSlot, beeMaxEnergy, newPolarQuest, checkPolarQuests, polarPowerBonus, POLAR_TYPES,
+    getBag, buyAmulet,
+    AMULET_STATS, AMULET_TIERS, AMULET_KINDS, amuletPrice, rollAmulet, amuletStat, amuletMult, amuletName,
+    openAmuletCompare, replaceAmulet, keepAmulet,
+    getPendingAmulet: () => pendingAmulet,
+    initBoss, updateBoss, killBoss, bossMaxHp, getBoss: () => boss,
+    enterSpace, exitSpace, getSpaceMode: () => spaceMode,
+    exportSaveCode, importSaveCode,
     getActiveSlot: () => activeSlot, setActiveSlot: (n) => { activeSlot = n; },
     bomb, addPollen, hatchEgg, newBee, initFlowers, initMobs, killMob,
     getState: () => state,
