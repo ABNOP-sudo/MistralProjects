@@ -44,6 +44,8 @@ const BEES = {
   lion:     { name: 'Львиная пчела',    rarity: 'epic',      color: 'red',   gather: 5,  speed: 105, energy: 130, ability: { token: 'red_bomb',   cd: 13, label: 'Рёв' } },
   music:    { name: 'Музыкальная пчела',rarity: 'epic',      color: 'white', gather: 5,  speed: 105, energy: 130, ability: { token: 'melody',     cd: 18, label: 'Мелодия' } },
   demon:    { name: 'Пчела-демон',      rarity: 'epic',      color: 'red',   gather: 5,  speed: 105, energy: 130, ability: { token: 'red_bomb',   cd: 12, label: 'Адское пламя' } },
+  crimson:  { name: 'Багровая пчела',    rarity: 'epic',      color: 'red',   gather: 5,  speed: 110, energy: 130, ability: { token: 'red_boost',  cd: 11, label: 'Багровый импульс' } },
+  cobalt:   { name: 'Кобальтовая пчела', rarity: 'epic',      color: 'blue',  gather: 5,  speed: 110, energy: 130, ability: { token: 'blue_boost', cd: 11, label: 'Кобальтовый импульс' } },
 
   baby:     { name: 'Пчела-малышка',    rarity: 'legendary', color: 'white', gather: 6,  speed: 110, energy: 140, ability: { token: 'love',       cd: 16, label: 'Любовь' } },
   buoyant:  { name: 'Пловчиха',         rarity: 'legendary', color: 'blue',  gather: 6,  speed: 110, energy: 140, ability: { token: 'blue_bomb',  cd: 12, label: 'Волна' } },
@@ -117,10 +119,12 @@ const BOOTS = [
 
 // ---------------- Шляпы (ускоряют способности пчёл) ----------------
 const HATS = [
-  { id: 'none',      name: 'Без шляпы',            price: 0,      cdr: 1.00 /* , ic: 0    */ },
-  { id: 'propeller', name: 'Шапка с пропеллером',  price: 35000,  cdr: 0.80 /* , ic: 0    */ },
-  { id: 'beekeeper', name: 'Шляпа пчеловода',      price: 300000, cdr: 0.65 /* , ic: 0.15 */ },
-  { id: 'crown',     name: 'Медовая корона',       price: 3500000,cdr: 0.50 /* , ic: 0.25 */ },
+  { id: 'none',        name: 'Без шляпы',            price: 0,        cdr: 1.00 /* , ic: 0    */ },
+  { id: 'propeller',   name: 'Шапка с пропеллером',  price: 35000,    cdr: 0.80 /* , ic: 0    */ },
+  { id: 'beekeeper',   name: 'Шляпа пчеловода',      price: 300000,   cdr: 0.65 /* , ic: 0.15 */ },
+  { id: 'crown',       name: 'Медовая корона',       price: 3500000,  cdr: 0.50 /* , ic: 0.25 */ },
+  { id: 'demonmask',   name: 'Маска демона',         price: 20000000, cdr: 0.60, icRed: 0.20 },
+  { id: 'diamondmask', name: 'Алмазная маска',       price: 35000000, cdr: 0.60, icBlue: 0.15 },
 ];
 
 // ---------------- Яйца ----------------
@@ -400,7 +404,7 @@ function flowerBoost(color) {
 }
 
 function icPercent() {
-  // [IC] мгновенная конвертация временно отключена
+  // [IC] общая мгновенная конвертация временно отключена
   return 0;
   /*
   let ic = HATS.find(h => h.id === state.hat).ic || 0;
@@ -409,10 +413,29 @@ function icPercent() {
   */
 }
 
+function countGifted(id) {
+  return state.bees.filter(b => b.id === id && b.gifted).length;
+}
+
+// мгновенная красная конвертация (как в оригинале: Маска демона +20%, Gifted Багровая +15% за пчелу)
+function icRed() {
+  return Math.min(0.9, (HATS.find(h => h.id === state.hat).icRed || 0) + 0.15 * countGifted('crimson'));
+}
+
+// мгновенная синяя конвертация (Алмазная маска +15%, Gifted Кобальтовая +15% за пчелу)
+function icBlue() {
+  return Math.min(0.9, (HATS.find(h => h.id === state.hat).icBlue || 0) + 0.15 * countGifted('cobalt'));
+}
+
+// мёд за пыльцу (Honey Per Pollen): Gifted Медовая пчела +25% за пчелу
+function honeyPerPollen() {
+  return 1 + 0.25 * countGifted('honey');
+}
+
 function addPollen(amount, color, x, y) {
   let rest = amount;
   let instant = 0;
-  const ic = icPercent();
+  const ic = color === 'red' ? icRed() : color === 'blue' ? icBlue() : icPercent();
   if (ic > 0 && rest > 0) {
     instant = rest * ic;
     rest -= instant;
@@ -421,7 +444,7 @@ function addPollen(amount, color, x, y) {
   const space = cap - state.pollen;
   const gain = Math.min(rest, space);
   if (instant > 0) {
-    addHoney(instant);
+    addHoney(instant * honeyPerPollen());
     if (x !== undefined) spawnParticles(x, y, '#ffb84d', 2);
   }
   if (gain <= 0) {
@@ -912,10 +935,10 @@ function update(dt) {
   // [IC] for (const id in state.ic) state.ic[id] = Math.max(0, state.ic[id] - dt);
   const dHive = Math.hypot(player.x - HIVE.x, player.y - HIVE.y);
   if (dHive < 80 && state.pollen > 0 && keys['e']) {
-    const converted = state.pollen;
+    const converted = Math.floor(state.pollen * honeyPerPollen());
     addHoney(converted);
     state.pollen = 0;
-    msg('Конвертировано: +' + fmt(converted) + ' мёда');
+    msg('Конвертировано: +' + fmt(converted) + ' мёда' + (honeyPerPollen() > 1 ? ' (×' + honeyPerPollen().toFixed(2) + ')' : ''));
     spawnParticles(HIVE.x, HIVE.y - 20, '#ffb84d', 12);
     keys['e'] = false;
   }
@@ -1727,6 +1750,7 @@ function renderShop() {
   } else if (tab === 'bees') {
     html += '<h3>Улей (' + state.bees.length + '/25)</h3>';
     // [IC] html += '<div class="muted">Мгновенная конвертация: ' + Math.round(icPercent() * 100) + '% собранной пыльцы сразу в мёд</div>';
+    html += '<div class="muted">Мёд за пыльцу: ' + Math.round(honeyPerPollen() * 100) + '% · Мгновенно: красная ' + Math.round(icRed() * 100) + '%, синяя ' + Math.round(icBlue() * 100) + '%</div>';
     const byRarity = {};
     for (const bee of state.bees) {
       const def = BEES[bee.id];
@@ -1933,6 +1957,7 @@ if (typeof module !== 'undefined' && module.exports) {
     rollBeeFromEgg, questProgress, checkQuests, toolHit, update, spawnToken, applyToken,
     toggleSprinkler, popBubble, updateSprinklers, /* [IC] useInstantConverter, */ icPercent,
     updateTargets, updateFrogs, getTargets: () => targets, getFrogs: () => frogs,
+    icRed, icBlue, honeyPerPollen,
     bomb, addPollen, hatchEgg, newBee, initFlowers, initMobs, killMob,
     getState: () => state,
     setState: (s) => { state = s; },
