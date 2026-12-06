@@ -197,9 +197,9 @@ const ZONES = [
 // пруд между стартовыми полями и бамбуковой рощей
 const POND = { x: 1600, y: 235, rx: 78, ry: 52 };
 
-// Полярный медведь — НПС у пруда, даёт повторяемые квесты на постоянную Полярную мощь
+// Полярный медведь — НПС у пруда, даёт бесконечно повторяемые квесты на постоянную Полярную мощь (+5% энергии за каждое)
 const POLAR_BEAR = { x: 1770, y: 370 };
-const POLAR_POWER_MAX = 10;
+const POLAR_POWER_STEP = 0.05;
 const POLAR_TYPES = [
   { key: 'pollenTotal', base: 8000, name: 'Собрать пыльцы',          rewardBase: 15000 },
   { key: 'pollenRed',   base: 4000, name: 'Собрать красной пыльцы',  rewardBase: 20000 },
@@ -296,7 +296,7 @@ function newState() {
 
 // максимум энергии пчелы с учётом постоянной Полярной мощи (+3% за уровень)
 function beeMaxEnergy(def) {
-  return Math.round(def.energy * (1 + 0.03 * (state.polarPower || 0)));
+  return Math.round(def.energy * (1 + POLAR_POWER_STEP * (state.polarPower || 0)));
 }
 
 function beeGather(bee) {
@@ -1404,7 +1404,7 @@ function update(dt) {
     togglePanel('quests-panel');
     msg('Полярный медведь: ' + (state.polarQuest
       ? '«' + state.polarQuest.name + '» — ' + fmt(Math.min(state.stats[state.polarQuest.key] || 0, state.polarQuest.need)) + '/' + fmt(state.polarQuest.need)
-      : 'Полярная мощь максимальна. Спасибо, друг!'));
+      : 'Приходи ещё — задания бесконечны!'));
     keys['e'] = false;
   }
 
@@ -1533,7 +1533,7 @@ function describeSave(s) {
   const totalFields = FIELDS.length;
   const d = new Date(s.meta && s.meta.savedAt ? s.meta.savedAt : Date.now());
   const dd = String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-  return 'Мёд: ' + fmt(s.honey || 0) + ' · Пчёл: ' + bees.length + (gifted ? ' (' + gifted + '\u2605)' : '') + ' · Поля: ' + fields + '/' + totalFields + ' · Улей: ' + (s.hiveSlots || 25) + '/50' + ((s.polarPower || 0) > 0 ? ' · Поляр. мощь +' + (s.polarPower * 3) + '%' : '') + ' · ' + dd;
+  return 'Мёд: ' + fmt(s.honey || 0) + ' · Пчёл: ' + bees.length + (gifted ? ' (' + gifted + '\u2605)' : '') + ' · Поля: ' + fields + '/' + totalFields + ' · Улей: ' + (s.hiveSlots || 25) + '/50' + ((s.polarPower || 0) > 0 ? ' · Поляр. мощь +' + (s.polarPower * 5) + '%' : '') + ' · ' + dd;
 }
 
 function readSlot(n) {
@@ -1566,7 +1566,7 @@ function loadSlot(n) {
   const fresh = newState();
   state = Object.assign(fresh, s);
   state.stats = Object.assign(fresh.stats, s.stats || {});
-  if (!state.polarQuest && (state.polarPower || 0) < POLAR_POWER_MAX) newPolarQuest();
+  if (!state.polarQuest) newPolarQuest();
   state.buffs = {};
   state.bees = (s.bees || []).map(b => newBee(b.id, b.gifted));
   initFlowers();
@@ -1725,11 +1725,10 @@ function checkQuests() {
 }
 
 // ---------------- Квесты Полярного медведя (повторяемые) ----------------
-function polarPowerBonus() { return 0.03 * (state.polarPower || 0); }
+function polarPowerBonus() { return POLAR_POWER_STEP * (state.polarPower || 0); }
 
 function newPolarQuest() {
-  if ((state.polarPower || 0) >= POLAR_POWER_MAX) { state.polarQuest = null; return; }
-  const t = POLAR_TYPES[(state.polarQuestsDone || 0) % POLAR_TYPES.length];
+  const t = POLAR_TYPES[Math.floor(Math.random() * POLAR_TYPES.length)];
   const mult = Math.pow(1.55, state.polarQuestsDone || 0);
   state.polarQuest = {
     key: t.key,
@@ -1745,8 +1744,8 @@ function checkPolarQuests() {
   if ((state.stats[q.key] || 0) < q.need) return;
   addHoney(q.reward);
   state.polarQuestsDone = (state.polarQuestsDone || 0) + 1;
-  state.polarPower = Math.min(POLAR_POWER_MAX, (state.polarPower || 0) + 1);
-  msg('Полярный медведь: задание выполнено! Полярная мощь +' + (state.polarPower * 3) + '% к энергии пчёл (навсегда), +' + fmt(q.reward) + ' мёда');
+  state.polarPower = (state.polarPower || 0) + 1;
+  msg('Полярный медведь: задание выполнено! Полярная мощь +' + (state.polarPower * 5) + '% к энергии пчёл (навсегда), +' + fmt(q.reward) + ' мёда');
   spawnParticles(POLAR_BEAR.x, POLAR_BEAR.y - 30, '#cfe6ff', 16);
   newPolarQuest();
   saveGame();
@@ -2612,7 +2611,7 @@ function render() {
     ctx.fillStyle = '#cfe6ff';
     ctx.fillText(state.polarQuest
       ? 'Полярный медведь: ' + state.polarQuest.name + ' ' + fmt(Math.min(state.stats[state.polarQuest.key] || 0, state.polarQuest.need)) + '/' + fmt(state.polarQuest.need)
-      : 'Полярная мощь: +' + (state.polarPower * 3) + '% энергии пчёл (макс)', 16, 122);
+      : 'Полярная мощь: +' + (state.polarPower * 5) + '% энергии пчёл', 16, 122);
   }
 
   // бафы
@@ -2814,13 +2813,11 @@ function renderQuests() {
     const pq = state.polarQuest;
     const pprog = '<div>' + fmt(Math.min(state.stats[pq.key] || 0, pq.need)) + ' / ' + fmt(pq.need) + '</div>';
     html += '<div class="quest active"><b>' + pq.name + ' (повторяемый №' + ((state.polarQuestsDone || 0) + 1) + ')</b>' + pprog +
-      '<div class="muted">Награда: ' + fmt(pq.reward) + ' мёда + Полярная мощь +3% энергии пчёл (навсегда)</div></div>';
-  } else if ((state.polarPower || 0) > 0) {
-    html += '<div class="quest done"><b>✓ Все задания Полярного медведя выполнены</b></div>';
+      '<div class="muted">Награда: ' + fmt(pq.reward) + ' мёда + Полярная мощь +5% энергии пчёл (навсегда)</div></div>';
   } else {
     html += '<div class="muted">Найдите Полярного медведя у пруда и поговорите (E)</div>';
   }
-  html += '<div class="muted">Полярная мощь: +' + ((state.polarPower || 0) * 3) + '% к энергии пчёл (постоянный бафф)</div>';
+  html += '<div class="muted">Полярная мощь: +' + ((state.polarPower || 0) * 5) + '% к энергии пчёл (постоянный бафф, задания бесконечны)</div>';
   panel.innerHTML = html;
 }
 
@@ -2924,7 +2921,7 @@ function init() {
   try { activeSlot = parseInt(localStorage.getItem('beeValleyActiveSlot') || '1', 10) || 1; } catch (e) {}
   if (activeSlot < 1 || activeSlot > SLOT_COUNT) activeSlot = 1;
   loadSlot(activeSlot);
-  if (!state.polarQuest && (state.polarPower || 0) < POLAR_POWER_MAX) newPolarQuest();
+  if (!state.polarQuest) newPolarQuest();
   initFlowers();
   initMobs();
   makeGrassPattern();
@@ -2988,7 +2985,7 @@ if (typeof module !== 'undefined' && module.exports) {
     getFuzzBombs: () => fuzzBombs, getHazes: () => hazes, getTriangles: () => triangles,
     icRed, icBlue, honeyPerPollen,
     saveGame, readSlot, loadSlot, switchSlot, deleteSlot, describeSave, migrateLegacySave, resetSave,
-    HIVE_SLOT_COST, buyHiveSlot, beeMaxEnergy, newPolarQuest, checkPolarQuests, polarPowerBonus,
+    HIVE_SLOT_COST, buyHiveSlot, beeMaxEnergy, newPolarQuest, checkPolarQuests, polarPowerBonus, POLAR_TYPES,
     getActiveSlot: () => activeSlot, setActiveSlot: (n) => { activeSlot = n; },
     bomb, addPollen, hatchEgg, newBee, initFlowers, initMobs, killMob,
     getState: () => state,
