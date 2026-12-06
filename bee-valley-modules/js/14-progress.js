@@ -115,13 +115,21 @@ function newPolarQuest() {
     name: t.name,
     need: Math.ceil(t.base),
     reward: Math.round(t.rewardBase),
+    start: state.stats[t.key] || 0,
   };
+}
+
+// прогресс квеста медведя: сколько накоплено С МОМЕНТА выдачи, а не за всю игру
+function polarQuestProgress() {
+  const q = state.polarQuest;
+  if (!q) return 0;
+  return Math.max(0, Math.min((state.stats[q.key] || 0) - (q.start || 0), q.need));
 }
 
 function checkPolarQuests() {
   const q = state.polarQuest;
   if (!q) return;
-  if ((state.stats[q.key] || 0) < q.need) return;
+  if (polarQuestProgress() < q.need) return;
   addHoney(q.reward);
   state.polarQuestsDone = (state.polarQuestsDone || 0) + 1;
   state.polarPower = (state.polarPower || 0) + 1;

@@ -70,9 +70,14 @@ function loadSlot(n) {
   state.stats = Object.assign(fresh.stats, s.stats || {});
   if (!state.polarQuest) newPolarQuest();
   else {
-    // старые сейвы: квесты медведя больше не растут — нормализуем к базовой сложности
+    // старые сейвы: квесты медведя больше не растут — нормализуем к базовой сложности,
+    // отметку старта ставим на текущий накопленный стат (иначе старый прогресс сдастся мгновенно)
     const t = POLAR_TYPES.find(x => x.key === state.polarQuest.key);
-    if (t) { state.polarQuest.need = Math.ceil(t.base); state.polarQuest.reward = Math.round(t.rewardBase); }
+    if (t) {
+      state.polarQuest.need = Math.ceil(t.base);
+      state.polarQuest.reward = Math.round(t.rewardBase);
+      state.polarQuest.start = state.stats[t.key] || 0;
+    }
     else newPolarQuest();
   }
   state.buffs = {};

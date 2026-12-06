@@ -1122,7 +1122,7 @@ function render() {
   if (hasPolar) {
     ctx.fillStyle = '#cfe6ff';
     ctx.fillText(state.polarQuest
-      ? 'Полярный медведь: ' + state.polarQuest.name + ' ' + fmt(Math.min(state.stats[state.polarQuest.key] || 0, state.polarQuest.need)) + '/' + fmt(state.polarQuest.need)
+      ? 'Полярный медведь: ' + state.polarQuest.name + ' ' + fmt(polarQuestProgress()) + '/' + fmt(state.polarQuest.need)
       : 'Полярная мощь: +' + (state.polarPower * 5) + '% энергии пчёл', 16, 122);
   }
   if (equipped.length) {

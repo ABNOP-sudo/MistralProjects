@@ -228,10 +228,10 @@ function renderQuests() {
     }
   });
   html += '<h3>Полярный медведь</h3>';
-  html += '<div class="muted">НПС у пруда (E рядом с ним). Квесты повторяемые, требования растут с каждым выполнением.</div>';
+  html += '<div class="muted">НПС у пруда (E рядом с ним). Квесты повторяемые, сложность фиксированная — считается прогресс с момента выдачи.</div>';
   if (state.polarQuest) {
     const pq = state.polarQuest;
-    const pprog = '<div>' + fmt(Math.min(state.stats[pq.key] || 0, pq.need)) + ' / ' + fmt(pq.need) + '</div>';
+    const pprog = '<div>' + fmt(polarQuestProgress()) + ' / ' + fmt(pq.need) + '</div>';
     html += '<div class="quest active"><b>' + pq.name + ' (повторяемый №' + ((state.polarQuestsDone || 0) + 1) + ')</b>' + pprog +
       '<div class="muted">Награда: ' + fmt(pq.reward) + ' мёда + Полярная мощь +5% энергии пчёл (навсегда)</div></div>';
   } else {

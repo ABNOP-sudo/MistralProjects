@@ -74,7 +74,7 @@ if (typeof module !== 'undefined' && module.exports) {
     icRed, icBlue, honeyPerPollen,
     saveGame, readSlot, loadSlot, switchSlot, deleteSlot, describeSave, migrateLegacySave, resetSave,
     HIVE_SLOT_COST, buyHiveSlot, beeMaxEnergy, newPolarQuest, checkPolarQuests, polarPowerBonus, POLAR_TYPES,
-    getBag, buyAmulet,
+    getBag, buyAmulet, polarQuestProgress,
     AMULET_STATS, AMULET_TIERS, AMULET_KINDS, amuletPrice, rollAmulet, amuletStat, amuletMult, amuletName, amuletColor,
     openAmuletCompare, replaceAmulet, keepAmulet,
     getPendingAmulet: () => pendingAmulet,
