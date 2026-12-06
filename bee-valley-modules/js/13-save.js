@@ -69,6 +69,12 @@ function loadSlot(n) {
   state = Object.assign(fresh, s);
   state.stats = Object.assign(fresh.stats, s.stats || {});
   if (!state.polarQuest) newPolarQuest();
+  else {
+    // старые сейвы: квесты медведя больше не растут — нормализуем к базовой сложности
+    const t = POLAR_TYPES.find(x => x.key === state.polarQuest.key);
+    if (t) { state.polarQuest.need = Math.ceil(t.base); state.polarQuest.reward = Math.round(t.rewardBase); }
+    else newPolarQuest();
+  }
   state.buffs = {};
   initBoss();
   state.bees = (s.bees || []).map(b => newBee(b.id, b.gifted));

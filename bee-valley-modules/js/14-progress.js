@@ -110,12 +110,11 @@ function polarPowerBonus() { return POLAR_POWER_STEP * (state.polarPower || 0); 
 
 function newPolarQuest() {
   const t = POLAR_TYPES[Math.floor(Math.random() * POLAR_TYPES.length)];
-  const mult = Math.pow(1.55, state.polarQuestsDone || 0);
   state.polarQuest = {
     key: t.key,
     name: t.name,
-    need: Math.ceil(t.base * mult),
-    reward: Math.round(t.rewardBase * mult),
+    need: Math.ceil(t.base),
+    reward: Math.round(t.rewardBase),
   };
 }
 
