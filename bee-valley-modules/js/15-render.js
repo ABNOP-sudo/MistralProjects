@@ -240,12 +240,12 @@ function drawSpace() {
   ctx.fillText(AMULET_KINDS[spaceMode].spaceName + ' — выбери амулет (E)', 480, 42);
   ctx.font = '12px sans-serif';
   ctx.fillStyle = '#a9b8e8';
-  ctx.fillText('Цена растёт с тиром, статы случайные. Можно носить Лунный, Звёздный и Амулет жука одновременно', 480, 62);
+  ctx.fillText('Статы случайные. Тиры есть только у Звёздного амулета. Можно носить Лунный, Звёздный и Амулет жука одновременно', 480, 62);
 
   // пьедесталы с амулетами
-  AMULET_TIERS.forEach((t, i) => {
+  spacePedestals().forEach((t, i) => {
     const pp = spacePedestalPos(i);
-    const price = amuletPrice(t.id, spaceMode);
+    const price = t.price;
     const afford = state.honey >= price;
     const near = Math.hypot(spacePlayer.x - pp.x, spacePlayer.y - pp.y) < 80;
     ctx.fillStyle = 'rgba(255,255,255,0.10)';

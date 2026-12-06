@@ -231,6 +231,7 @@ const AMULET_KINDS = {
   beetle: { name: 'Амулет Королевского жука', portal: null,                  spaceName: null,               priceMult: 0 },
 };
 function amuletPrice(tierId, kind) {
+  if (kind === 'moon') return 2000000; // у Лунного нет тиров — один амулет
   const i = AMULET_TIERS.findIndex(t => t.id === tierId);
   return Math.round(2000000 * Math.pow(10, i) * AMULET_KINDS[kind].priceMult);
 }

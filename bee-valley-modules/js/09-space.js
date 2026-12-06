@@ -20,9 +20,8 @@ function exitSpace() {
 }
 
 function buyAmulet(kind, tierId) {
-  const tier = AMULET_TIERS.find(t => t.id === tierId);
   const price = amuletPrice(tierId, kind);
-  if (state.honey < price) { msg('Не хватает мёда на ' + tier.name.toLowerCase() + ' амулет (нужно ' + fmt(price) + ')!'); return false; }
+  if (state.honey < price) { msg('Не хватает мёда на амулет (нужно ' + fmt(price) + ')!'); return false; }
   if (pendingAmulet) { msg('Сначала решите судьбу предыдущего амулета!'); return false; }
   state.honey -= price;
   const a = rollAmulet(kind, tierId);
@@ -32,6 +31,13 @@ function buyAmulet(kind, tierId) {
 }
 
 function spacePedestalPos(i) { return { x: 130 + i * 175, y: 250 }; }
+// пьедесталы зависят от типа: у Лунного один амулет без тиров, у Звёздного — 5 тиров
+function spacePedestals() {
+  if (spaceMode === 'moon') {
+    return [{ id: null, name: AMULET_KINDS.moon.name, color: '#cfd8ea', price: amuletPrice(null, 'moon'), stats: 3, min: 10, max: 20 }];
+  }
+  return AMULET_TIERS.map(t => ({ id: t.id, name: t.name, color: t.color, price: amuletPrice(t.id, 'star'), stats: t.stats, min: t.min, max: t.max }));
+}
 
 /* [IC] функция временно отключена
 function useInstantConverter(c) {

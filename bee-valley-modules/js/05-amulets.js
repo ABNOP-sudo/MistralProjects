@@ -15,7 +15,7 @@ function amuletMult(key) { return 1 + amuletStat(key) / 100; }
 function amuletName(a) {
   if (!a) return null;
   const k = AMULET_KINDS[a.kind];
-  if (a.kind === 'beetle') return k.name;
+  if (!a.tier) return k.name;
   return AMULET_TIERS.find(t => t.id === a.tier).name + ' ' + k.name.toLowerCase();
 }
 
@@ -31,6 +31,8 @@ function rollAmulet(kind, tierId) {
     count = 3;
     min = 15 + Math.floor(kills / 4);
     max = 25 + Math.floor(kills / 2);
+  } else if (kind === 'moon') {
+    count = 3; min = 10; max = 20;
   } else {
     const t = AMULET_TIERS.find(x => x.id === tierId);
     count = t.stats; min = t.min; max = t.max;
@@ -41,7 +43,7 @@ function rollAmulet(kind, tierId) {
     const k = pool[Math.floor(Math.random() * pool.length)];
     stats[k] = min + Math.floor(Math.random() * (max - min + 1));
   }
-  return { kind, tier: tierId || null, stats };
+  return { kind, tier: kind === 'star' ? tierId : null, stats };
 }
 
 function icPercent() {

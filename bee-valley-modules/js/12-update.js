@@ -28,10 +28,11 @@ function update(dt) {
         exitSpace();
         keys['e'] = false;
       } else {
-        for (let i = 0; i < AMULET_TIERS.length; i++) {
+        const peds = spacePedestals();
+        for (let i = 0; i < peds.length; i++) {
           const pp = spacePedestalPos(i);
           if (Math.hypot(spacePlayer.x - pp.x, spacePlayer.y - pp.y) < 80) {
-            buyAmulet(spaceMode, AMULET_TIERS[i].id);
+            buyAmulet(spaceMode, peds[i].id);
             keys['e'] = false;
             break;
           }
