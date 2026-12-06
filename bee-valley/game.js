@@ -133,24 +133,24 @@ const EGGS = [
 // ---------------- Поля ----------------
 const TILE = 44;
 const FIELDS = [
-  { id: 'sunflower', name: 'Поле подсолнухов', x: 380,  y: 100,  cols: 7, rows: 4, cost: 0,       pollenMax: 40,   mix: { white: 0.75, red: 0.25, blue: 0.00 }, hue: '#ffd23f' },
-  { id: 'dandelion', name: 'Поле одуванчиков', x: 380,  y: 400,  cols: 7, rows: 4, cost: 0,       pollenMax: 55,   mix: { white: 0.90, red: 0.05, blue: 0.05 }, hue: '#ffe98a' },
-  { id: 'mushroom',  name: 'Грибное поле',     x: 380,  y: 700,  cols: 7, rows: 4, cost: 1500,    pollenMax: 80,   mix: { white: 0.55, red: 0.25, blue: 0.20 }, hue: '#e0a6ff' },
-  { id: 'blueflower',name: 'Поле синих цветов',x: 380,  y: 1000, cols: 7, rows: 4, cost: 6000,    pollenMax: 110,  mix: { white: 0.20, red: 0.00, blue: 0.80 }, hue: '#7fb2ff' },
-  { id: 'clover',    name: 'Клеверное поле',   x: 770,  y: 100,  cols: 7, rows: 4, cost: 25000,   pollenMax: 160,  mix: { white: 0.40, red: 0.30, blue: 0.30 }, hue: '#9fe8a0' },
-  { id: 'spider',    name: 'Паучье поле',      x: 770,  y: 400,  cols: 7, rows: 4, cost: 80000,   pollenMax: 240,  mix: { white: 0.34, red: 0.33, blue: 0.33 }, hue: '#c9c9c9' },
-  { id: 'strawberry',name: 'Земляничное поле', x: 770,  y: 700,  cols: 7, rows: 4, cost: 220000,  pollenMax: 340,  mix: { white: 0.10, red: 0.85, blue: 0.05 }, hue: '#ff8a8a' },
-  { id: 'pineapple', name: 'Ананасовая плантация', x: 770, y: 1000, cols: 7, rows: 4, cost: 550000, pollenMax: 460, mix: { white: 0.45, red: 0.30, blue: 0.25 }, hue: '#ffd97a' },
-  { id: 'bamboo',    name: 'Бамбуковая роща',  x: 1160, y: 100,  cols: 7, rows: 4, cost: 1300000, pollenMax: 620,  mix: { white: 0.40, red: 0.30, blue: 0.30 }, hue: '#b6e88a' },
-  { id: 'rose',      name: 'Розовое поле',     x: 1160, y: 400,  cols: 7, rows: 4, cost: 3200000, pollenMax: 840,  mix: { white: 0.10, red: 0.85, blue: 0.05 }, hue: '#ff7ab0' },
-  { id: 'pinetree',  name: 'Сосновый лес',     x: 1160, y: 700,  cols: 7, rows: 4, cost: 8000000, pollenMax: 1150, mix: { white: 0.15, red: 0.05, blue: 0.80 }, hue: '#7ac48f' },
-  { id: 'mountain',  name: 'Вершина горы',     x: 1160, y: 1000, cols: 7, rows: 4, cost: 20000000,pollenMax: 1500, mix: { white: 0.40, red: 0.20, blue: 0.40 }, hue: '#dfe9f5' },
+  { id: 'sunflower', name: 'Поле подсолнухов', x: 560, y: 140, cols: 7, rows: 4, cost: 0,       pollenMax: 40,   mix: { white: 0.75, red: 0.25, blue: 0.00 }, hue: '#ffd23f' },
+  { id: 'dandelion', name: 'Поле одуванчиков', x: 560, y: 560, cols: 7, rows: 4, cost: 0,       pollenMax: 55,   mix: { white: 0.90, red: 0.05, blue: 0.05 }, hue: '#ffe98a' },
+  { id: 'mushroom',  name: 'Грибное поле',     x: 560, y: 980, cols: 7, rows: 4, cost: 1500,    pollenMax: 80,   mix: { white: 0.55, red: 0.25, blue: 0.20 }, hue: '#e0a6ff' },
+  { id: 'blueflower',name: 'Поле синих цветов',x: 560, y: 1400, cols: 7, rows: 4, cost: 6000,    pollenMax: 110,  mix: { white: 0.20, red: 0.00, blue: 0.80 }, hue: '#7fb2ff' },
+  { id: 'clover',    name: 'Клеверное поле',   x: 1120, y: 140, cols: 7, rows: 4, cost: 25000,   pollenMax: 160,  mix: { white: 0.40, red: 0.30, blue: 0.30 }, hue: '#9fe8a0' },
+  { id: 'spider',    name: 'Паучье поле',      x: 1120, y: 560, cols: 7, rows: 4, cost: 80000,   pollenMax: 240,  mix: { white: 0.34, red: 0.33, blue: 0.33 }, hue: '#c9c9c9' },
+  { id: 'strawberry',name: 'Земляничное поле', x: 1120, y: 980, cols: 7, rows: 4, cost: 220000,  pollenMax: 340,  mix: { white: 0.10, red: 0.85, blue: 0.05 }, hue: '#ff8a8a' },
+  { id: 'pineapple', name: 'Ананасовая плантация', x: 1120, y: 1400, cols: 7, rows: 4, cost: 550000, pollenMax: 460, mix: { white: 0.45, red: 0.30, blue: 0.25 }, hue: '#ffd97a' },
+  { id: 'bamboo',    name: 'Бамбуковая роща',  x: 1680, y: 140, cols: 7, rows: 4, cost: 1300000, pollenMax: 620,  mix: { white: 0.40, red: 0.30, blue: 0.30 }, hue: '#b6e88a' },
+  { id: 'rose',      name: 'Розовое поле',     x: 1680, y: 560, cols: 7, rows: 4, cost: 3200000, pollenMax: 840,  mix: { white: 0.10, red: 0.85, blue: 0.05 }, hue: '#ff7ab0' },
+  { id: 'pinetree',  name: 'Сосновый лес',     x: 1680, y: 980, cols: 7, rows: 4, cost: 8000000, pollenMax: 1150, mix: { white: 0.15, red: 0.05, blue: 0.80 }, hue: '#7ac48f' },
+  { id: 'mountain',  name: 'Вершина горы',     x: 1680, y: 1400, cols: 7, rows: 4, cost: 20000000,pollenMax: 1500, mix: { white: 0.40, red: 0.20, blue: 0.40 }, hue: '#dfe9f5' },
 ];
 
 const FIELD_W = 7 * TILE + 24;
 const FIELD_H = 4 * TILE + 24;
 const HIVE = { x: 160, y: 620 };
-const WORLD = { w: 1700, h: 1400 };
+const WORLD = { w: 2350, h: 1850 };
 
 // ---------------- Мобы ----------------
 const MOB_KINDS = {
@@ -241,6 +241,8 @@ let camera = { x: 0, y: 0 };
 let player = { x: HIVE.x + 60, y: HIVE.y + 120, vx: 0, vy: 0, dir: 1, anim: 0 };
 let time = 0;
 let saveTimer = 0;
+let decor = [];
+let grassPattern = null;
 
 function fieldCenter(f) { return { x: f.x + FIELD_W / 2, y: f.y + FIELD_H / 2 }; }
 
@@ -307,6 +309,15 @@ function makeMob(kind, f) {
 }
 
 // ---------------- Помощники ----------------
+
+function playerField() {
+  for (const f of FIELDS) {
+    if (!state.fields[f.id]) continue;
+    if (player.x >= f.x && player.x <= f.x + FIELD_W && player.y >= f.y && player.y <= f.y + FIELD_H) return f;
+  }
+  return null;
+}
+
 function getTool() { return TOOLS.find(t => t.id === state.tool); }
 function getBag()  { return BAGS.find(b => b.id === state.bag); }
 function getBoots(){ return BOOTS.find(b => b.id === state.boots); }
@@ -475,18 +486,37 @@ function updateBee(bee, dt) {
   }
 
   if (bee.state === 'gather') {
+    const pf = playerField();
+    if (!pf) {
+      // игрок вне поля — пчёлы следуют за ним роящимся облаком
+      bee.target = null;
+      bee.energy = Math.min(def.energy, bee.energy + def.energy * dt / 12);
+      const ang = bee.wobble + time * 0.6;
+      const tx = player.x + Math.cos(ang) * 64;
+      const ty = player.y + Math.sin(ang) * 46 - 20;
+      const dx = tx - bee.x, dy = ty - bee.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 6) {
+        const step = Math.min(speed * 1.15, d * 3);
+        bee.x += (dx / d) * step * dt;
+        bee.y += (dy / d) * step * dt;
+      }
+      if (bee.abilityTimer <= 0) {
+        bee.abilityTimer = beeCd(bee);
+        spawnToken(def.ability.token, bee.x + (Math.random() - 0.5) * 40, bee.y + (Math.random() - 0.5) * 40);
+      }
+      return;
+    }
     bee.energy -= dt * 3.5;
     if (bee.energy <= 0) {
       bee.state = 'home';
       bee.target = null;
       return;
     }
-    if (!bee.target || bee.target.pollen <= 0) {
+    if (!bee.target || bee.target.field !== pf.id || bee.target.pollen <= 0) {
       let best = null, bestD = Infinity;
       for (const fl of flowers) {
-        if (fl.pollen <= 0) continue;
-        const f = FIELDS.find(ff => ff.id === fl.field);
-        if (!state.fields[f.id]) continue;
+        if (fl.field !== pf.id || fl.pollen <= 0) continue;
         const d = (fl.x - bee.x) ** 2 + (fl.y - bee.y) ** 2;
         if (d < bestD) { bestD = d; best = fl; }
       }
@@ -513,7 +543,7 @@ function updateBee(bee, dt) {
         }
       }
     } else {
-      // нет цветов — кружим около игрока
+      // в поле нет пыльцы — держимся рядом с игроком
       const dx = player.x - bee.x, dy = player.y - bee.y;
       const d = Math.hypot(dx, dy) || 1;
       if (d > 90) { bee.x += (dx / d) * speed * dt; bee.y += (dy / d) * speed * dt; }
@@ -793,6 +823,104 @@ function checkQuests() {
   }
 }
 
+// ---------------- Графика: тени, трава, декорации ----------------
+
+function drawShadow(x, y, rx, ry, alpha) {
+  ctx.fillStyle = 'rgba(15, 40, 15, ' + alpha + ')';
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function makeGrassPattern() {
+  const c = document.createElement('canvas');
+  c.width = 220; c.height = 220;
+  const g = c.getContext('2d');
+  g.fillStyle = '#7fb75f';
+  g.fillRect(0, 0, 220, 220);
+  for (let i = 0; i < 26; i++) {
+    g.fillStyle = Math.random() < 0.5 ? 'rgba(96,150,70,0.14)' : 'rgba(140,190,105,0.16)';
+    g.beginPath();
+    g.ellipse(Math.random() * 220, Math.random() * 220, 14 + Math.random() * 26, 10 + Math.random() * 18, Math.random() * 3, 0, Math.PI * 2);
+    g.fill();
+  }
+  for (let i = 0; i < 240; i++) {
+    const x = Math.random() * 220, y = Math.random() * 220;
+    const h = 3 + Math.random() * 5;
+    const lean = (Math.random() - 0.5) * 3;
+    g.strokeStyle = Math.random() < 0.5 ? 'rgba(70,120,50,0.5)' : 'rgba(160,205,120,0.45)';
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.quadraticCurveTo(x + lean, y - h * 0.6, x + lean * 2, y - h);
+    g.stroke();
+  }
+  grassPattern = ctx.createPattern(c, 'repeat');
+}
+
+function initDecor() {
+  decor = [];
+  for (let i = 0; i < 300; i++) {
+    const x = 30 + Math.random() * (WORLD.w - 60);
+    const y = 30 + Math.random() * (WORLD.h - 60);
+    let bad = false;
+    for (const f of FIELDS) {
+      if (x > f.x - 18 && x < f.x + FIELD_W + 18 && y > f.y - 18 && y < f.y + FIELD_H + 18) { bad = true; break; }
+    }
+    if (x > HIVE.x - 110 && x < HIVE.x + 110 && y > HIVE.y - 110 && y < HIVE.y + 110) bad = true;
+    if (bad) continue;
+    const roll = Math.random();
+    decor.push({ x, y, type: roll < 0.45 ? 'tuft' : roll < 0.7 ? 'dflower' : roll < 0.9 ? 'stone' : 'bush', r: 0.7 + Math.random() * 0.7, seed: Math.random() * Math.PI * 2 });
+  }
+}
+
+function drawDecor(d) {
+  const r = d.r;
+  if (d.type === 'tuft') {
+    ctx.strokeStyle = 'rgba(52,105,45,0.85)';
+    ctx.lineWidth = 2;
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      ctx.moveTo(d.x + i * 3 * r, d.y);
+      ctx.quadraticCurveTo(d.x + i * 5 * r, d.y - 6 * r, d.x + i * 6 * r, d.y - 10 * r);
+      ctx.stroke();
+    }
+  } else if (d.type === 'dflower') {
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.arc(d.x + Math.cos(d.seed + i * 2.1) * 6 * r, d.y + Math.sin(d.seed + i * 2.1) * 4 * r, 2.2 * r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(255,214,90,0.95)';
+    ctx.beginPath();
+    ctx.arc(d.x, d.y, 1.6 * r, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (d.type === 'stone') {
+    drawShadow(d.x, d.y + 3 * r, 8 * r, 3 * r, 0.18);
+    ctx.fillStyle = '#9aa3a8';
+    ctx.beginPath();
+    ctx.ellipse(d.x, d.y, 7 * r, 5 * r, d.seed, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.beginPath();
+    ctx.ellipse(d.x - 2 * r, d.y - 2 * r, 3.5 * r, 2 * r, d.seed, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    drawShadow(d.x, d.y + 7 * r, 13 * r, 4.5 * r, 0.2);
+    ctx.fillStyle = '#4f8a3d';
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.arc(d.x + Math.cos(d.seed + i * 2.1) * 7 * r, d.y + Math.sin(d.seed + i * 2.1) * 3 * r - 3 * r, 6.5 * r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(150,205,110,0.5)';
+    ctx.beginPath();
+    ctx.arc(d.x - 2 * r, d.y - 6 * r, 3 * r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
 // ---------------- Отрисовка ----------------
 let ctx = null;
 let canvasEl = null;
@@ -802,6 +930,7 @@ function drawBeeSprite(x, y, bee, scale) {
   const bodyColor = def.color === 'red' ? '#ff7a6b' : def.color === 'blue' ? '#7ab5ff' : '#ffd94d';
   const s = scale || 1;
   const bob = Math.sin(time * 6 + bee.wobble) * 2 * s;
+  drawShadow(x, y + 10 * s, 6 * s, 2.5 * s, 0.13);
   ctx.save();
   ctx.translate(x, y + bob);
   // крылья
@@ -834,21 +963,43 @@ function drawBeeSprite(x, y, bee, scale) {
 
 function render() {
   const W = 960, H = 600;
-  ctx.fillStyle = '#8fce6e';
+  ctx.fillStyle = '#6da24f';
   ctx.fillRect(0, 0, W, H);
 
   ctx.save();
   ctx.translate(-camera.x, -camera.y);
 
+  // трава с текстурой
+  ctx.fillStyle = grassPattern || '#8fce6e';
+  ctx.fillRect(camera.x - 20, camera.y - 20, W + 40, H + 40);
+
+  // граница мира
+  ctx.strokeStyle = 'rgba(40,70,30,0.55)';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(5, 5, WORLD.w - 10, WORLD.h - 10);
+
   // тропинки
   ctx.strokeStyle = '#d8c49a';
   ctx.lineWidth = 26;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
   ctx.beginPath();
-  ctx.moveTo(HIVE.x, HIVE.y);
+  ctx.moveTo(HIVE.x + 40, HIVE.y);
   ctx.lineTo(300, HIVE.y);
-  ctx.lineTo(300, 300);
-  ctx.lineTo(WORLD.w - 100, 300);
+  ctx.lineTo(300, 450);
+  ctx.lineTo(2080, 450);
+  ctx.moveTo(1006, 120);
+  ctx.lineTo(1006, 1660);
+  ctx.moveTo(1566, 120);
+  ctx.lineTo(1566, 1660);
   ctx.stroke();
+  ctx.lineCap = 'butt';
+
+  // декорации (только видимые)
+  for (const d of decor) {
+    if (d.x < camera.x - 60 || d.x > camera.x + W + 60 || d.y < camera.y - 60 || d.y > camera.y + H + 60) continue;
+    drawDecor(d);
+  }
 
   // поля
   for (const f of FIELDS) {
@@ -891,6 +1042,7 @@ function render() {
   }
 
   // улей
+  drawShadow(HIVE.x, HIVE.y + 36, 54, 14, 0.25);
   ctx.fillStyle = '#d9a441';
   ctx.beginPath();
   ctx.ellipse(HIVE.x, HIVE.y, 46, 40, 0, 0, Math.PI * 2);
@@ -912,6 +1064,7 @@ function render() {
   for (const m of mobs) {
     if (m.dead) continue;
     const k = MOB_KINDS[m.kind];
+    drawShadow(m.x, m.y + k.size * 0.55, k.size * 0.85, k.size * 0.3, 0.18);
     ctx.save();
     ctx.translate(m.x, m.y);
     if (m.hitFlash > 0) { ctx.globalAlpha = 0.6; }
@@ -936,6 +1089,7 @@ function render() {
   for (const tk of tokens) {
     const def = TOKENS[tk.type];
     const pop = 1 + Math.sin(tk.t * 5) * 0.12;
+    drawShadow(tk.x, tk.y + 12, 8, 3, 0.15);
     ctx.save();
     ctx.translate(tk.x, tk.y);
     ctx.scale(pop, pop);
@@ -970,6 +1124,7 @@ function render() {
 
   // игрок
   const bob = Math.sin(player.anim) * 2;
+  drawShadow(player.x, player.y + 13, 13, 5, 0.25);
   ctx.save();
   ctx.translate(player.x, player.y + bob);
   ctx.fillStyle = '#3b6fd4';
@@ -1008,10 +1163,17 @@ function render() {
 
   ctx.restore();
 
+  // виньетка
+  const vg = ctx.createRadialGradient(480, 300, 260, 480, 300, 560);
+  vg.addColorStop(0, 'rgba(0,0,0,0)');
+  vg.addColorStop(1, 'rgba(10,20,10,0.24)');
+  ctx.fillStyle = vg;
+  ctx.fillRect(0, 0, 960, 600);
+
   // ---- HUD ----
   const bag = getBag();
   ctx.fillStyle = 'rgba(0,0,0,0.55)';
-  ctx.fillRect(8, 8, 250, 86);
+  ctx.fillRect(8, 8, 330, 104);
   ctx.fillStyle = '#ffcf4d';
   ctx.font = 'bold 16px sans-serif';
   ctx.textAlign = 'left';
@@ -1020,14 +1182,16 @@ function render() {
   ctx.font = '13px sans-serif';
   ctx.fillText('Пыльца: ' + fmt(state.pollen) + ' / ' + fmt(bag.cap), 16, 50);
   ctx.fillText('Пчёл: ' + state.bees.length + '/25  Инструмент: ' + getTool().name, 16, 68);
+  const pfHud = playerField();
+  ctx.fillText('Поле: ' + (pfHud ? pfHud.name : 'вне поля'), 16, 86);
   const q = QUESTS[state.quest];
   if (q) {
     ctx.fillStyle = '#a8e6a1';
-    ctx.fillText('Квест «' + q.name + '»: ' + questProgress(q).map(p => fmt(p.have) + '/' + fmt(p.need)).join(', '), 16, 86);
+    ctx.fillText('Квест «' + q.name + '»: ' + questProgress(q).map(p => fmt(p.have) + '/' + fmt(p.need)).join(', '), 16, 104);
   }
 
   // бафы
-  let by = 110;
+  let by = 128;
   const buffNames = {
     haste: 'Ускорение', focus: 'Фокус', red_boost: 'Красный импульс',
     blue_boost: 'Синий импульс', white_boost: 'Белый импульс',
@@ -1197,14 +1361,9 @@ function renderQuests() {
 
 function togglePanel(id, tab) {
   const panel = document.getElementById(id);
-  const visible = panel.dataset.hidden !== '1';
-  // закрыть все панели
-  for (const pid of ['shop-panel', 'quests-panel']) {
-    const p = document.getElementById(pid);
-    p.dataset.hidden = '1';
-    p.style.display = 'none';
-  }
-  if (visible) {
+  const wasHidden = panel.dataset.hidden === '1';
+  closePanels();
+  if (wasHidden) {
     panel.dataset.hidden = '0';
     panel.style.display = 'block';
     if (tab) document.getElementById('shop-body').dataset.tab = tab;
@@ -1255,6 +1414,8 @@ function init() {
   loadGame();
   initFlowers();
   initMobs();
+  makeGrassPattern();
+  initDecor();
   if (state.bees.length === 0) {
     state.bees.push(newBee('basic', false));
   }
