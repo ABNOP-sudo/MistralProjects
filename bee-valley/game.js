@@ -19,43 +19,44 @@ const RARITIES = {
 // gather: пыльцы за тик сбора, speed: px/s, ability: токен и кулдаун (сек)
 const BEES = {
   basic:    { name: 'Простая пчела',    rarity: 'common',    color: 'white', gather: 2,  speed: 95,  energy: 100, ability: { token: 'bomb',       cd: 14, label: 'Жужжащая бомба' } },
-  bumble:   { name: 'Шмель',            rarity: 'common',    color: 'white', gather: 3,  speed: 82,  energy: 110, ability: { token: 'pollen',     cd: 12, label: 'Пыльцевая метка' } },
-  cool:     { name: 'Крутая пчела',     rarity: 'common',    color: 'blue',  gather: 2,  speed: 95,  energy: 100, ability: { token: 'link',       cd: 16, label: 'Связь токенов' } },
-  hasty:    { name: 'Торопливая пчела', rarity: 'common',    color: 'white', gather: 2,  speed: 118, energy: 100, ability: { token: 'haste',      cd: 12, label: 'Ускорение' } },
-  rascal:   { name: 'Хулиганка',        rarity: 'common',    color: 'red',   gather: 2,  speed: 95,  energy: 100, ability: { token: 'red_boost',  cd: 13, label: 'Красный импульс' } },
-  rad:      { name: 'Клёвая пчела',     rarity: 'common',    color: 'red',   gather: 2,  speed: 95,  energy: 100, ability: { token: 'red_boost',  cd: 12, label: 'Красный барьер' } },
+  bumble:   { name: 'Шмель',            rarity: 'rare',      color: 'white', gather: 3,  speed: 82,  energy: 110, ability: { token: 'pollen',     cd: 12, label: 'Пыльцевая метка' } },
+  cool:     { name: 'Крутая пчела',     rarity: 'rare',      color: 'blue',  gather: 3,  speed: 95,  energy: 110, ability: { token: 'link',       cd: 16, label: 'Связь токенов' } },
+  hasty:    { name: 'Торопливая пчела', rarity: 'rare',      color: 'white', gather: 3,  speed: 118, energy: 110, ability: { token: 'haste',      cd: 12, label: 'Ускорение' } },
+  bomber:   { name: 'Пчела-бомбардир',  rarity: 'rare',      color: 'red',   gather: 3,  speed: 95,  energy: 110, ability: { token: 'bomb',       cd: 13, label: 'Бомбочка' } },
+  rascal:   { name: 'Хулиганка',        rarity: 'rare',      color: 'red',   gather: 3,  speed: 95,  energy: 110, ability: { token: 'red_boost',  cd: 13, label: 'Красный импульс' } },
+  rad:      { name: 'Клёвая пчела',     rarity: 'rare',      color: 'red',   gather: 3,  speed: 95,  energy: 110, ability: { token: 'red_boost',  cd: 12, label: 'Красный барьер' } },
 
-  bubble:   { name: 'Пузырчатая пчела', rarity: 'rare',      color: 'blue',  gather: 3,  speed: 95,  energy: 110, ability: { token: 'blue_bomb',  cd: 13, label: 'Пузырьковый удар' }, passive: { kind: 'bubble', chance: 0.08 } },
-  bucko:    { name: 'Бако',             rarity: 'rare',      color: 'blue',  gather: 3,  speed: 95,  energy: 110, ability: { token: 'blue_boost', cd: 12, label: 'Синий импульс' } },
+  bubble:   { name: 'Пузырчатая пчела', rarity: 'epic',      color: 'blue',  gather: 5,  speed: 95,  energy: 130, ability: { token: 'blue_bomb',  cd: 13, label: 'Пузырьковый удар' }, passive: { kind: 'bubble', chance: 0.08 } },
+  bucko:    { name: 'Бако',             rarity: 'epic',      color: 'blue',  gather: 5,  speed: 95,  energy: 130, ability: { token: 'blue_boost', cd: 12, label: 'Синий импульс' } },
   commander:{ name: 'Командир',         rarity: 'rare',      color: 'white', gather: 3,  speed: 95,  energy: 110, ability: { token: 'focus',      cd: 14, label: 'Фокусировка' } },
-  demo:     { name: 'Демо-пчела',       rarity: 'rare',      color: 'red',   gather: 3,  speed: 95,  energy: 110, ability: { token: 'big_bomb',  cd: 15, label: 'Большая бомба' } },
+  demo:     { name: 'Демо-пчела',       rarity: 'epic',      color: 'red',   gather: 5,  speed: 95,  energy: 130, ability: { token: 'big_bomb',  cd: 15, label: 'Большая бомба' } },
   exhausted:{ name: 'Уставшая пчела',   rarity: 'rare',      color: 'blue',  gather: 4,  speed: 78,  energy: 130, ability: { token: 'pollen',     cd: 10, label: 'Сонная пыльца' } },
-  fire:     { name: 'Огненная пчела',   rarity: 'rare',      color: 'red',   gather: 3,  speed: 100, energy: 110, ability: { token: 'red_boost',  cd: 11, label: 'Пламя' } },
-  frosty:   { name: 'Морозная пчела',   rarity: 'rare',      color: 'blue',  gather: 3,  speed: 100, energy: 110, ability: { token: 'blue_boost', cd: 11, label: 'Мороз' } },
-  honey:    { name: 'Медовая пчела',    rarity: 'rare',      color: 'white', gather: 3,  speed: 95,  energy: 110, ability: { token: 'honey',      cd: 14, label: 'Капля мёда' } },
-  rage:     { name: 'Пчела ярости',     rarity: 'rare',      color: 'red',   gather: 3,  speed: 100, energy: 110, ability: { token: 'rage',       cd: 15, label: 'Ярость' } },
-  riley:    { name: 'Райли',            rarity: 'rare',      color: 'red',   gather: 3,  speed: 95,  energy: 110, ability: { token: 'red_boost',  cd: 12, label: 'Сила красных' } },
-  shocked:  { name: 'Шоковая пчела',    rarity: 'rare',      color: 'blue',  gather: 3,  speed: 100, energy: 110, ability: { token: 'blue_bomb',  cd: 12, label: 'Разряд' } },
+  fire:     { name: 'Огненная пчела',   rarity: 'epic',      color: 'red',   gather: 5,  speed: 100, energy: 130, ability: { token: 'red_boost',  cd: 11, label: 'Пламя' } },
+  frosty:   { name: 'Морозная пчела',   rarity: 'epic',      color: 'blue',  gather: 5,  speed: 100, energy: 130, ability: { token: 'blue_boost', cd: 11, label: 'Мороз' } },
+  honey:    { name: 'Медовая пчела',    rarity: 'epic',      color: 'white', gather: 5,  speed: 95,  energy: 130, ability: { token: 'honey',      cd: 14, label: 'Капля мёда' } },
+  rage:     { name: 'Пчела ярости',     rarity: 'epic',      color: 'red',   gather: 5,  speed: 100, energy: 130, ability: { token: 'rage',       cd: 15, label: 'Ярость' } },
+  riley:    { name: 'Райли',            rarity: 'epic',      color: 'red',   gather: 5,  speed: 95,  energy: 130, ability: { token: 'red_boost',  cd: 12, label: 'Сила красных' } },
+  shocked:  { name: 'Шоковая пчела',    rarity: 'epic',      color: 'blue',  gather: 5,  speed: 100, energy: 130, ability: { token: 'blue_bomb',  cd: 12, label: 'Разряд' } },
   stubborn: { name: 'Упрямая пчела',    rarity: 'rare',      color: 'white', gather: 4,  speed: 80,  energy: 120, ability: { token: 'pollen',     cd: 11, label: 'Стойкость' } },
 
-  carpenter:{ name: 'Пчела-плотник',    rarity: 'epic',      color: 'white', gather: 5,  speed: 100, energy: 130, ability: { token: 'big_bomb',   cd: 13, label: 'Стружка' } },
-  shy:      { name: 'Застенчивая пчела',rarity: 'epic',      color: 'blue',  gather: 5,  speed: 100, energy: 130, ability: { token: 'blue_boost', cd: 10, label: 'Синий рывок' } },
-  ninja:    { name: 'Пчела-ниндзя',     rarity: 'epic',      color: 'white', gather: 4,  speed: 135, energy: 120, ability: { token: 'haste',      cd: 9,  label: 'Тень' } },
-  lion:     { name: 'Львиная пчела',    rarity: 'epic',      color: 'red',   gather: 5,  speed: 105, energy: 130, ability: { token: 'red_bomb',   cd: 13, label: 'Рёв' } },
-  music:    { name: 'Музыкальная пчела',rarity: 'epic',      color: 'white', gather: 5,  speed: 105, energy: 130, ability: { token: 'melody',     cd: 18, label: 'Мелодия' } },
-  demon:    { name: 'Пчела-демон',      rarity: 'epic',      color: 'red',   gather: 5,  speed: 105, energy: 130, ability: { token: 'red_bomb',   cd: 12, label: 'Адское пламя' } },
+  carpenter:{ name: 'Пчела-плотник',    rarity: 'legendary', color: 'white', gather: 6,  speed: 100, energy: 140, ability: { token: 'big_bomb',   cd: 13, label: 'Стружка' } },
+  shy:      { name: 'Застенчивая пчела',rarity: 'legendary', color: 'blue',  gather: 6,  speed: 100, energy: 140, ability: { token: 'blue_boost', cd: 10, label: 'Синий рывок' } },
+  ninja:    { name: 'Пчела-ниндзя',     rarity: 'legendary', color: 'white', gather: 6,  speed: 135, energy: 140, ability: { token: 'haste',      cd: 9,  label: 'Тень' } },
+  lion:     { name: 'Львиная пчела',    rarity: 'legendary', color: 'red',   gather: 6,  speed: 105, energy: 140, ability: { token: 'red_bomb',   cd: 13, label: 'Рёв' } },
+  music:    { name: 'Музыкальная пчела',rarity: 'legendary', color: 'white', gather: 6,  speed: 105, energy: 140, ability: { token: 'melody',     cd: 18, label: 'Мелодия' } },
+  demon:    { name: 'Пчела-демон',      rarity: 'legendary', color: 'red',   gather: 6,  speed: 105, energy: 140, ability: { token: 'red_bomb',   cd: 12, label: 'Адское пламя' } },
   crimson:  { name: 'Багровая пчела',    rarity: 'epic',      color: 'red',   gather: 5,  speed: 110, energy: 130, ability: { token: 'red_boost',  cd: 11, label: 'Багровый импульс' } },
   cobalt:   { name: 'Кобальтовая пчела', rarity: 'epic',      color: 'blue',  gather: 5,  speed: 110, energy: 130, ability: { token: 'blue_boost', cd: 11, label: 'Кобальтовый импульс' } },
 
   baby:     { name: 'Пчела-малышка',    rarity: 'legendary', color: 'white', gather: 6,  speed: 110, energy: 140, ability: { token: 'love',       cd: 16, label: 'Любовь' } },
-  buoyant:  { name: 'Пловчиха',         rarity: 'legendary', color: 'blue',  gather: 6,  speed: 110, energy: 140, ability: { token: 'blue_bomb',  cd: 12, label: 'Волна' } },
+  buoyant:  { name: 'Пловчиха',         rarity: 'mythic',    color: 'blue',  gather: 8,  speed: 110, energy: 165, ability: { token: 'inflate_balloons', cd: 18, label: 'Шарики' } },
   diamond:  { name: 'Бриллиантовая пчела', rarity: 'legendary', color: 'blue', gather: 6, speed: 110, energy: 140, ability: { token: 'pollen_big', cd: 13, label: 'Грани' } },
-  fuzzy:    { name: 'Пушистая пчела',   rarity: 'legendary', color: 'white', gather: 7,  speed: 100, energy: 150, ability: { token: 'white_boost',cd: 12, label: 'Пух' } },
-  precise:  { name: 'Точная пчела',     rarity: 'legendary', color: 'red',   gather: 6,  speed: 115, energy: 140, ability: { token: 'target_practice', cd: 14, label: 'Мишани' } },
-  spicy:    { name: 'Пряная пчела',     rarity: 'legendary', color: 'red',   gather: 6,  speed: 115, energy: 140, ability: { token: 'red_boost',  cd: 10, label: 'Специи' } },
-  tadpole:  { name: 'Пчела-головастик', rarity: 'legendary', color: 'blue',  gather: 6,  speed: 110, energy: 140, ability: { token: 'summon_frog',    cd: 20, label: 'Призыв лягушки' }, passive: { kind: 'bubble', chance: 0.15 } },
-  vector:   { name: 'Пчела-вектор',     rarity: 'legendary', color: 'white', gather: 6,  speed: 120, energy: 140, ability: { token: 'big_bomb',   cd: 12, label: 'Векторная бомба' } },
-  vicious:  { name: 'Свирепая пчела',   rarity: 'legendary', color: 'blue',  gather: 6,  speed: 120, energy: 140, ability: { token: 'pollen_big', cd: 12, label: 'Шипы' } },
+  fuzzy:    { name: 'Пушистая пчела',   rarity: 'mythic',    color: 'white', gather: 8,  speed: 100, energy: 165, ability: { token: 'white_boost',cd: 12, label: 'Пух' } },
+  precise:  { name: 'Точная пчела',     rarity: 'mythic',    color: 'red',   gather: 8,  speed: 115, energy: 165, ability: { token: 'target_practice', cd: 14, label: 'Мишани' } },
+  spicy:    { name: 'Пряная пчела',     rarity: 'mythic',    color: 'red',   gather: 8,  speed: 115, energy: 165, ability: { token: 'red_boost',  cd: 10, label: 'Специи' } },
+  tadpole:  { name: 'Пчела-головастик', rarity: 'mythic',    color: 'blue',  gather: 8,  speed: 110, energy: 165, ability: { token: 'summon_frog',    cd: 20, label: 'Призыв лягушки' }, passive: { kind: 'bubble', chance: 0.15 } },
+  vector:   { name: 'Пчела-вектор',     rarity: 'mythic',    color: 'white', gather: 8,  speed: 120, energy: 165, ability: { token: 'big_bomb',   cd: 12, label: 'Векторная бомба' } },
+  vicious:  { name: 'Свирепая пчела',   rarity: 'mythic',    color: 'blue',  gather: 8,  speed: 120, energy: 165, ability: { token: 'pollen_big', cd: 12, label: 'Шипы' } },
 
   digital:  { name: 'Цифровая пчела',   rarity: 'mythic',    color: 'white', gather: 9,  speed: 120, energy: 170, ability: { token: 'big_bomb',   cd: 10, label: 'Кибербомба' } },
   photon:   { name: 'Фотонная пчела',   rarity: 'mythic',    color: 'white', gather: 9,  speed: 135, energy: 170, ability: { token: 'haste',      cd: 8,  label: 'Свет' } },
@@ -86,6 +87,7 @@ const TOKENS = {
   rage:        { name: 'Ярость',         color: '#ff6a4d', icon: '!' },
   target_practice: { name: 'Тренировка целей', color: '#c86bff', icon: '◎' },
   summon_frog: { name: 'Призыв лягушки', color: '#7ee87e', icon: 'F' },
+  inflate_balloons: { name: 'Надувание шариков', color: '#8ac6ff', icon: 'O' },
 };
 
 // ---------------- Инструменты ----------------
@@ -275,6 +277,7 @@ let grassPattern = null;
 let bubbles = [];
 let targets = [];
 let frogs = [];
+let balloons = [];
 
 function fieldCenter(f) { return { x: f.x + FIELD_W / 2, y: f.y + FIELD_H / 2 }; }
 
@@ -380,6 +383,7 @@ const BUFFS = {
   rage:        { dur: 15, cap: 6 },
   precision:   { dur: 60, cap: 10 },
   precise_mark:{ dur: 60, cap: 3 },
+  balloon_aura:{ dur: 10, cap: 10 },
 };
 
 function addBuff(name) {
@@ -491,7 +495,7 @@ function toolHit() {
     if (fl.pollen <= 0) continue;
     const f = FIELDS.find(ff => ff.id === fl.field);
     if (!state.fields[f.id]) continue;
-    let amount = tool.rate * flowerBoost(fl.color);
+    let amount = tool.rate * flowerBoost(fl.color) * (1 + 0.01 * buffStacks('balloon_aura'));
     if (superCrit) amount *= 10;
     else if (crit) amount *= 5;
     const got = addPollen(Math.min(amount, fl.pollen), fl.color, fl.x, fl.y);
@@ -542,7 +546,7 @@ function applyToken(tk) {
     case 'focus': addBuff('focus'); break;
     case 'pollen': addPollen(60 + S.stats.pollenTotal * 0.0002, 'white', tk.x, tk.y); break;
     case 'pollen_big': addPollen(300 + S.stats.pollenTotal * 0.0008, 'white', tk.x, tk.y); break;
-    case 'honey': { const h = 100 + S.stats.honeyEarned * 0.0002; addHoney(h); spawnParticles(tk.x, tk.y, '#ffb84d', 8); break; }
+    case 'honey': { const h = (100 + S.stats.honeyEarned * 0.0002) * (1 + 0.01 * buffStacks('balloon_aura')); addHoney(h); spawnParticles(tk.x, tk.y, '#ffb84d', 8); break; }
     case 'gift': { const h = 200 + S.stats.honeyEarned * 0.0004; addHoney(h); addBuff('love'); spawnParticles(tk.x, tk.y, '#ff9ecb', 10); break; }
     case 'red_boost': addBuff('red_boost'); break;
     case 'blue_boost': addBuff('blue_boost'); break;
@@ -581,6 +585,13 @@ function applyToken(tk) {
     case 'summon_frog': {
       const giftedChance = tk.gifted ? 0.3 : 0.1;
       frogs.push({ x: tk.x, y: tk.y, t: 0, ttl: 20, hopT: 0, hopDur: 0.8, fx: tk.x, fy: tk.y, tx: tk.x, ty: tk.y, gifted: Math.random() < giftedChance, tongue: 0, tongueTarget: null, actT: 0 });
+      break;
+    }
+    case 'inflate_balloons': {
+      const gold = Math.random() < (tk.gifted ? 0.25 : 0.05);
+      const cap = getBag().cap * (gold ? 0.75 : 0.5);
+      balloons.push({ x: tk.x, y: tk.y, t: 0, ttl: 30, cap, pollen: 0, gatherT: 0, auraT: 0, state: 'float', gold });
+      if (gold) msg('Пловчиха надула ЗОЛОТОЙ шарик!');
       break;
     }
   }
@@ -878,6 +889,72 @@ function updateFrogs(dt) {
   }
 }
 
+// ---------------- Шарики Пловчихи ----------------
+
+function updateBalloons(dt) {
+  for (let i = balloons.length - 1; i >= 0; i--) {
+    const b = balloons[i];
+    b.t += dt;
+    if (b.state === 'float') {
+      b.ttl -= dt;
+      if (b.ttl <= 0) { b.state = 'return'; continue; }
+
+      // плавное покачивание и дрейф над полем
+      b.x += Math.sin(b.t * 0.7) * 14 * dt;
+      b.y += Math.cos(b.t * 0.9) * 10 * dt;
+
+      // сбор пыльцы с цветов под шариком — пыльца идёт в шар, а не в сумку
+      b.gatherT -= dt;
+      if (b.gatherT <= 0) {
+        b.gatherT = 0.5;
+        let n = 0;
+        for (const fl of flowers) {
+          if (n >= 12) break;
+          const dx = fl.x - b.x, dy = fl.y - b.y;
+          if (dx * dx + dy * dy > 90 * 90) continue;
+          const f = FIELDS.find(ff => ff.id === fl.field);
+          if (!state.fields[f.id]) continue;
+          if (fl.pollen <= 0) continue;
+          n++;
+          let amount = 5 * flowerBoost(fl.color);
+          if (fl.color === 'blue') amount *= 1.2;
+          const got = Math.min(amount, fl.pollen, b.cap - b.pollen);
+          fl.pollen -= got;
+          b.pollen += got;
+          spawnParticles(fl.x, fl.y, fl.color === 'red' ? '#ff8a8a' : fl.color === 'blue' ? '#8ac6ff' : '#fff6c9', 1);
+        }
+      }
+
+      // аура шарика: стоя под ним игрок получает стаки (+1% пыльцы и +1% мёда с токенов за стак, до 10)
+      b.auraT -= dt;
+      if (b.auraT <= 0) {
+        const d = Math.hypot(player.x - b.x, player.y - b.y);
+        if (d < 60) {
+          addBuff('balloon_aura');
+          b.auraT = 0.6;
+        }
+      }
+
+      if (b.pollen >= b.cap) { b.state = 'return'; msg(b.gold ? 'Золотой шар полон — летит в улей!' : 'Шар полон — летит в улей!'); }
+    } else {
+      // возврат в улей и конвертация
+      const dx = HIVE.x - b.x, dy = HIVE.y - 30 - b.y;
+      const d = Math.hypot(dx, dy);
+      if (d < 34) {
+        const honey = b.pollen * honeyPerPollen() * (b.gold ? 1.5 : 1);
+        addHoney(honey);
+        spawnParticles(HIVE.x, HIVE.y - 20, b.gold ? '#ffd94d' : '#8ac6ff', 12);
+        msg((b.gold ? 'Золотой шар' : 'Шар') + ' конвертирован: +' + fmt(honey) + ' мёда');
+        balloons.splice(i, 1);
+        continue;
+      }
+      const sp = 240 * dt;
+      b.x += (dx / d) * sp;
+      b.y += (dy / d) * sp;
+    }
+  }
+}
+
 function popBubble(b) {
   let n = 0;
   for (const fl of flowers) {
@@ -983,6 +1060,9 @@ function update(dt) {
 
   // лягушки Головастика
   updateFrogs(dt);
+
+  // шарики Пловчихи
+  updateBalloons(dt);
 
   // токены
   for (let i = tokens.length - 1; i >= 0; i--) {
@@ -1579,6 +1659,60 @@ function render() {
     }
   }
 
+  // шарики Пловчихи
+  for (const b of balloons) {
+    const bob = Math.sin(b.t * 2.2) * 4;
+    const col = b.gold ? '#ffd94d' : '#8ac6ff';
+    if (b.state === 'float') {
+      // аура на земле под шариком
+      const aura = buffStacks('balloon_aura');
+      ctx.fillStyle = b.gold ? 'rgba(255,217,77,0.12)' : 'rgba(138,198,255,0.12)';
+      ctx.beginPath();
+      ctx.ellipse(b.x, b.y + 26, 60, 24, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (aura > 0) {
+        ctx.strokeStyle = b.gold ? 'rgba(255,217,77,0.5)' : 'rgba(138,198,255,0.5)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+    }
+    // верёвочка
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(b.x, b.y + bob + 12);
+    ctx.quadraticCurveTo(b.x + 4, b.y + bob + 20, b.x, b.y + bob + 26);
+    ctx.stroke();
+    drawShadow(b.x, b.y + bob + 28, 8, 3, 0.1);
+    // сам шар
+    ctx.fillStyle = b.state === 'return' ? col : col;
+    ctx.beginPath();
+    ctx.ellipse(b.x, b.y + bob, 13, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = b.gold ? '#b8912a' : '#5a90cc';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    // блик
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.beginPath();
+    ctx.ellipse(b.x - 4, b.y + bob - 6, 3, 5, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+    // индикатор заполнения
+    if (b.state === 'float') {
+      const frac = Math.min(1, b.pollen / b.cap);
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.fillRect(b.x - 12, b.y + bob + 22, 24, 4);
+      ctx.fillStyle = b.gold ? '#ffd94d' : '#7ee87e';
+      ctx.fillRect(b.x - 12, b.y + bob + 22, 24 * frac, 4);
+    }
+    if (b.gold) {
+      ctx.fillStyle = '#ffd94d';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('★', b.x, b.y + bob - 22);
+    }
+  }
+
   // частицы
   for (const p of particles) {
     ctx.globalAlpha = Math.min(1, p.ttl * 2);
@@ -1957,6 +2091,7 @@ if (typeof module !== 'undefined' && module.exports) {
     rollBeeFromEgg, questProgress, checkQuests, toolHit, update, spawnToken, applyToken,
     toggleSprinkler, popBubble, updateSprinklers, /* [IC] useInstantConverter, */ icPercent,
     updateTargets, updateFrogs, getTargets: () => targets, getFrogs: () => frogs,
+    updateBalloons, getBalloons: () => balloons,
     icRed, icBlue, honeyPerPollen,
     bomb, addPollen, hatchEgg, newBee, initFlowers, initMobs, killMob,
     getState: () => state,
