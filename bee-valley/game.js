@@ -49,9 +49,9 @@ const BEES = {
   buoyant:  { name: 'Пловчиха',         rarity: 'legendary', color: 'blue',  gather: 6,  speed: 110, energy: 140, ability: { token: 'blue_bomb',  cd: 12, label: 'Волна' } },
   diamond:  { name: 'Бриллиантовая пчела', rarity: 'legendary', color: 'blue', gather: 6, speed: 110, energy: 140, ability: { token: 'pollen_big', cd: 13, label: 'Грани' } },
   fuzzy:    { name: 'Пушистая пчела',   rarity: 'legendary', color: 'white', gather: 7,  speed: 100, energy: 150, ability: { token: 'white_boost',cd: 12, label: 'Пух' } },
-  precise:  { name: 'Точная пчела',     rarity: 'legendary', color: 'red',   gather: 6,  speed: 115, energy: 140, ability: { token: 'focus',      cd: 11, label: 'Прицел' } },
+  precise:  { name: 'Точная пчела',     rarity: 'legendary', color: 'red',   gather: 6,  speed: 115, energy: 140, ability: { token: 'target_practice', cd: 14, label: 'Мишани' } },
   spicy:    { name: 'Пряная пчела',     rarity: 'legendary', color: 'red',   gather: 6,  speed: 115, energy: 140, ability: { token: 'red_boost',  cd: 10, label: 'Специи' } },
-  tadpole:  { name: 'Пчела-головастик', rarity: 'legendary', color: 'blue',  gather: 6,  speed: 110, energy: 140, ability: { token: 'gift',       cd: 17, label: 'Лягушонок' }, passive: { kind: 'bubble', chance: 0.15 } },
+  tadpole:  { name: 'Пчела-головастик', rarity: 'legendary', color: 'blue',  gather: 6,  speed: 110, energy: 140, ability: { token: 'summon_frog',    cd: 20, label: 'Призыв лягушки' }, passive: { kind: 'bubble', chance: 0.15 } },
   vector:   { name: 'Пчела-вектор',     rarity: 'legendary', color: 'white', gather: 6,  speed: 120, energy: 140, ability: { token: 'big_bomb',   cd: 12, label: 'Векторная бомба' } },
   vicious:  { name: 'Свирепая пчела',   rarity: 'legendary', color: 'blue',  gather: 6,  speed: 120, energy: 140, ability: { token: 'pollen_big', cd: 12, label: 'Шипы' } },
 
@@ -82,6 +82,8 @@ const TOKENS = {
   melody:      { name: 'Мелодия',        color: '#ffd1f0', icon: '♪' },
   love:        { name: 'Любовь',         color: '#ff9ecb', icon: '♥' },
   rage:        { name: 'Ярость',         color: '#ff6a4d', icon: '!' },
+  target_practice: { name: 'Тренировка целей', color: '#c86bff', icon: '◎' },
+  summon_frog: { name: 'Призыв лягушки', color: '#7ee87e', icon: 'F' },
 };
 
 // ---------------- Инструменты ----------------
@@ -267,6 +269,8 @@ let saveTimer = 0;
 let decor = [];
 let grassPattern = null;
 let bubbles = [];
+let targets = [];
+let frogs = [];
 
 function fieldCenter(f) { return { x: f.x + FIELD_W / 2, y: f.y + FIELD_H / 2 }; }
 
@@ -370,6 +374,8 @@ const BUFFS = {
   melody:      { dur: 15, cap: 5 },
   love:        { dur: 20, cap: 10 },
   rage:        { dur: 15, cap: 6 },
+  precision:   { dur: 60, cap: 10 },
+  precise_mark:{ dur: 60, cap: 3 },
 };
 
 function addBuff(name) {
@@ -452,7 +458,8 @@ function spawnParticles(x, y, color, n) {
 // ---------------- Сбор инструментом ----------------
 function toolHit() {
   const tool = getTool();
-  let crit = Math.random() < (0.05 + 0.1 * buffStacks('focus'));
+  let crit = Math.random() < (0.05 + 0.1 * buffStacks('focus') + 0.07 * buffStacks('precise_mark'));
+  const superCrit = crit && Math.random() < 0.02 * buffStacks('precision');
   let hits = 0;
   const r = tool.radius;
   for (const fl of flowers) {
@@ -462,20 +469,23 @@ function toolHit() {
     const f = FIELDS.find(ff => ff.id === fl.field);
     if (!state.fields[f.id]) continue;
     let amount = tool.rate * flowerBoost(fl.color);
-    if (crit) amount *= 5;
+    if (superCrit) amount *= 10;
+    else if (crit) amount *= 5;
     const got = addPollen(Math.min(amount, fl.pollen), fl.color, fl.x, fl.y);
     fl.pollen -= got;
     hits++;
     if (hits >= 12) break;
   }
-  if (crit && hits > 0) spawnParticles(player.x, player.y - 20, '#9ff0c4', 6);
+  if (superCrit && hits > 0) spawnParticles(player.x, player.y - 20, '#c86bff', 10);
+  else if (crit && hits > 0) spawnParticles(player.x, player.y - 20, '#9ff0c4', 6);
 
-  // урон мобам
+  // урон мобам (пассивка Точной пчелы «Снайпер»: урон ×2)
+  const sniper = state.bees.some(b => b.id === 'precise');
   for (const m of mobs) {
     if (m.dead) continue;
     const dx = m.x - player.x, dy = m.y - player.y;
     if (dx * dx + dy * dy < (r + 10) * (r + 10)) {
-      m.hp -= tool.rate * 2 + 2;
+      m.hp -= (tool.rate * 2 + 2) * (sniper ? 2 : 1);
       m.hitFlash = 0.15;
       if (m.hp <= 0) killMob(m);
     }
@@ -497,8 +507,8 @@ function killMob(m) {
 }
 
 // ---------------- Токены ----------------
-function spawnToken(type, x, y, ttl) {
-  tokens.push({ type, x, y, ttl: ttl || 25, t: 0 });
+function spawnToken(type, x, y, ttl, src, gifted) {
+  tokens.push({ type, x, y, ttl: ttl || 25, t: 0, src: src || null, gifted: !!gifted });
 }
 
 function applyToken(tk) {
@@ -527,6 +537,29 @@ function applyToken(tk) {
     case 'melody': addBuff('melody'); break;
     case 'love': addBuff('love'); break;
     case 'rage': addBuff('rage'); break;
+    case 'target_practice': {
+      const pf = playerField();
+      const cx = pf ? pf.x + FIELD_W / 2 : player.x;
+      const cy = pf ? pf.y + FIELD_H / 2 : player.y;
+      const rw = pf ? FIELD_W / 2 - 40 : 220;
+      const rh = pf ? FIELD_H / 2 - 30 : 150;
+      targets = [];
+      for (let i = 0; i < 3; i++) {
+        targets.push({ x: cx + (Math.random() * 2 - 1) * rw, y: cy + (Math.random() * 2 - 1) * rh, t: 0, ttl: 12, hit: false, far: false });
+      }
+      let far = targets[0], fd = -1;
+      for (const m of targets) {
+        const d = Math.hypot(m.x - player.x, m.y - player.y);
+        if (d > fd) { fd = d; far = m; }
+      }
+      far.far = true;
+      break;
+    }
+    case 'summon_frog': {
+      const giftedChance = tk.gifted ? 0.3 : 0.1;
+      frogs.push({ x: tk.x, y: tk.y, t: 0, ttl: 20, hopT: 0, hopDur: 0.8, fx: tk.x, fy: tk.y, tx: tk.x, ty: tk.y, gifted: Math.random() < giftedChance, tongue: 0, tongueTarget: null, actT: 0 });
+      break;
+    }
   }
   const stk = state.buffs[tk.type];
   msg('Токен: ' + def.name + (stk && stk.s > 1 ? ' ×' + stk.s : ''));
@@ -615,7 +648,7 @@ function updateBee(bee, dt) {
           }
           if (bee.abilityTimer <= 0) {
             bee.abilityTimer = beeCd(bee);
-            spawnToken(def.ability.token, bee.x + (Math.random() - 0.5) * 40, bee.y + (Math.random() - 0.5) * 40);
+            spawnToken(def.ability.token, bee.x + (Math.random() - 0.5) * 40, bee.y + (Math.random() - 0.5) * 40, undefined, bee.id, bee.gifted);
           }
         }
       }
@@ -721,6 +754,107 @@ function toggleSprinkler() {
   msg('Поливалка установлена: ' + pf.name);
 }
 
+// ---------------- Мишани Точной пчелы и лягушка Головастика ----------------
+
+function updateTargets(dt) {
+  const hasGiftedPrecise = state.bees.some(b => b.id === 'precise' && b.gifted);
+  for (let i = targets.length - 1; i >= 0; i--) {
+    const m = targets[i];
+    m.t += dt;
+    if (!m.hit && Math.hypot(player.x - m.x, player.y - m.y) < 28) {
+      m.hit = true;
+      let n = 0;
+      for (const fl of flowers) {
+        if (n >= 29) break;
+        const dx = fl.x - m.x, dy = fl.y - m.y;
+        if (dx * dx + dy * dy > 110 * 110) continue;
+        const f = FIELDS.find(ff => ff.id === fl.field);
+        if (!state.fields[f.id]) continue;
+        if (fl.pollen <= 0) continue;
+        n++;
+        const amount = Math.max(1, Math.floor(fl.pollen * 0.5)) * flowerBoost(fl.color);
+        const got = addPollen(Math.min(amount, fl.pollen), fl.color, fl.x, fl.y);
+        fl.pollen -= got;
+      }
+      spawnParticles(m.x, m.y, '#c86bff', 10);
+      spawnToken('focus', m.x, m.y);
+      const allHit = targets.every(t2 => t2.hit);
+      if (allHit) {
+        addBuff('precision');
+        msg('Точность! Все мишени поражены ×' + buffStacks('precision'));
+      } else if (m.far && hasGiftedPrecise) {
+        addBuff('precise_mark');
+        msg('Точная метка ×' + buffStacks('precise_mark') + ' (+7% к шансу крита)');
+      }
+      continue;
+    }
+    if (m.t >= m.ttl) {
+      if (!m.hit) spawnToken('red_boost', m.x, m.y);
+      targets.splice(i, 1);
+    }
+  }
+}
+
+function updateFrogs(dt) {
+  for (let i = frogs.length - 1; i >= 0; i--) {
+    const f = frogs[i];
+    f.t += dt;
+    f.ttl -= dt;
+    f.tongue = Math.max(0, f.tongue - dt);
+    if (f.ttl <= 0) { frogs.splice(i, 1); continue; }
+
+    f.hopT += dt;
+    if (f.hopT >= f.hopDur) {
+      f.hopT = 0;
+      f.fx = f.tx; f.fy = f.ty;
+      f.tx = f.x; f.ty = f.y;
+      const pf = playerField();
+      const pool = pf ? flowers.filter(fl => fl.field === pf.id) : flowers;
+      if (pool.length && Math.random() < 0.8) {
+        const fl = pool[Math.floor(Math.random() * pool.length)];
+        f.tx = fl.x; f.ty = fl.y;
+      } else {
+        f.tx = f.x + (Math.random() * 2 - 1) * 120;
+        f.ty = f.y + (Math.random() * 2 - 1) * 90;
+      }
+      const chance = f.gifted ? 0.35 : 0.25;
+      if (Math.random() < chance) bubbles.push({ x: f.tx, y: f.ty, ttl: 8, t: 0 });
+    }
+    const k = Math.min(1, f.hopT / f.hopDur);
+    f.x = f.fx + (f.tx - f.fx) * k;
+    f.y = f.fy + (f.ty - f.fy) * k;
+
+    f.actT -= dt;
+    if (f.actT <= 0) {
+      f.actT = 1.2;
+      let best = null, bd = 100 * 100;
+      for (const tk of tokens) {
+        const d = (tk.x - f.x) * (tk.x - f.x) + (tk.y - f.y) * (tk.y - f.y);
+        if (d < bd) { bd = d; best = tk; }
+      }
+      if (best) {
+        f.tongue = 0.35;
+        f.tongueTarget = { x: best.x, y: best.y };
+        tokens.splice(tokens.indexOf(best), 1);
+        applyToken(best);
+      } else {
+        for (const m of mobs) {
+          if (m.dead) continue;
+          const dx = m.x - f.x, dy = m.y - f.y;
+          if (dx * dx + dy * dy < 90 * 90) {
+            m.hp -= f.gifted ? 18 : 12;
+            m.hitFlash = 0.15;
+            f.tongue = 0.35;
+            f.tongueTarget = { x: m.x, y: m.y };
+            if (m.hp <= 0) killMob(m);
+            break;
+          }
+        }
+      }
+    }
+  }
+}
+
 function popBubble(b) {
   let n = 0;
   for (const fl of flowers) {
@@ -820,6 +954,12 @@ function update(dt) {
     }
     if (b.ttl <= 0) bubbles.splice(i, 1);
   }
+
+  // мишени Точной пчелы
+  updateTargets(dt);
+
+  // лягушки Головастика
+  updateFrogs(dt);
 
   // токены
   for (let i = tokens.length - 1; i >= 0; i--) {
@@ -1364,6 +1504,58 @@ function render() {
     ctx.fill();
   }
 
+  // мишени Точной пчелы
+  for (const m of targets) {
+    const blink = m.ttl - m.t < 3 && Math.floor(m.t * 4) % 2 === 0;
+    if (!blink) {
+      ctx.strokeStyle = m.hit ? '#7dffa8' : '#c86bff';
+      ctx.fillStyle = m.hit ? 'rgba(125,255,168,0.25)' : 'rgba(198,107,255,0.15)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, m.far ? 20 : 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, 4, 0, Math.PI * 2);
+      ctx.fillStyle = m.hit ? '#7dffa8' : '#c86bff';
+      ctx.fill();
+    }
+  }
+
+  // лягушки Головастика
+  for (const f of frogs) {
+    const hop = Math.abs(Math.sin(f.hopT / f.hopDur * Math.PI)) * 12;
+    if (f.tongue > 0 && f.tongueTarget) {
+      ctx.strokeStyle = '#ff9ecb';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(f.x, f.y - hop - 6);
+      ctx.lineTo(f.tongueTarget.x, f.tongueTarget.y);
+      ctx.stroke();
+    }
+    drawShadow(f.x, f.y + 8, 14, 4, 0.2);
+    ctx.fillStyle = f.gifted ? '#e8c84a' : '#6ecf5c';
+    ctx.beginPath();
+    ctx.ellipse(f.x, f.y - hop, 13, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(f.x - 5, f.y - hop - 8, 4, 0, Math.PI * 2);
+    ctx.arc(f.x + 5, f.y - hop - 8, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#222';
+    ctx.beginPath();
+    ctx.arc(f.x - 5, f.y - hop - 8, 1.8, 0, Math.PI * 2);
+    ctx.arc(f.x + 5, f.y - hop - 8, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+    if (f.gifted) {
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 9px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('★', f.x, f.y - hop - 16);
+    }
+  }
+
   // частицы
   for (const p of particles) {
     ctx.globalAlpha = Math.min(1, p.ttl * 2);
@@ -1740,6 +1932,7 @@ if (typeof module !== 'undefined' && module.exports) {
     BEES, EGGS, TOOLS, BAGS, BOOTS, HATS, FIELDS, QUESTS, TOKENS, MOB_KINDS, SPRINKLERS, /* [IC] INSTANT_CONVERTERS, */
     rollBeeFromEgg, questProgress, checkQuests, toolHit, update, spawnToken, applyToken,
     toggleSprinkler, popBubble, updateSprinklers, /* [IC] useInstantConverter, */ icPercent,
+    updateTargets, updateFrogs, getTargets: () => targets, getFrogs: () => frogs,
     bomb, addPollen, hatchEgg, newBee, initFlowers, initMobs, killMob,
     getState: () => state,
     setState: (s) => { state = s; },
