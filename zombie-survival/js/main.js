@@ -1,4 +1,4 @@
-import { TILE, MAP_W, MAP_H, WORLD_PX, PLAYER, DAY_LENGTH, NIGHT_LENGTH, SPAWN, BULLET, T } from './config.js';
+import { TILE, WORLD_PX, PLAYER, DAY_LENGTH, NIGHT_LENGTH, SPAWN, BULLET } from './config.js';
 import { dist, randInt } from './utils.js';
 import { Input } from './input.js';
 import { Camera } from './camera.js';
