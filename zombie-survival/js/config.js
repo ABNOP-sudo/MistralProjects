@@ -1,0 +1,62 @@
+export const TILE = 32;
+export const MAP_W = 96;
+export const MAP_H = 96;
+
+export const WORLD_PX = MAP_W * TILE;
+
+export const PLAYER = {
+  radius: 10,
+  speed: 155,
+  maxHp: 100,
+  fireCooldown: 0.28,
+  pickupRange: 46,
+};
+
+export const ZOMBIE = {
+  radius: 11,
+  hp: 34,
+  damage: 9,
+  attackCd: 1.0,
+  sight: 260,
+  daySpeed: 52,
+  nightSpeed: 78,
+  wallDamage: 12,
+};
+
+export const SURVIVOR = {
+  radius: 10,
+  speed: 115,
+  followDist: 44,
+  recruitRange: 70,
+  bedRange: 70,
+};
+
+export const DAY_LENGTH = 150;
+export const NIGHT_LENGTH = 80;
+
+export const BULLET = { speed: 620, life: 0.7, damage: 16 };
+
+export const SPAWN = {
+  nightInterval: 1.1,
+  dayInterval: 9,
+  maxZombies: 55,
+};
+
+export const DROP_CHANCES = [
+  { res: 'ammo', amount: [4, 8], chance: 0.4 },
+  { res: 'food', amount: [1, 2], chance: 0.2 },
+  { res: 'scrap', amount: [1, 3], chance: 0.15 },
+];
+
+export const COLORS = {
+  grass: '#4a7c3f',
+  grassAlt: '#548747',
+  road: '#8a8578',
+  roadLine: '#b7b1a0',
+  floor: '#8c6f52',
+  floorAlt: '#97795b',
+  wall: '#6b625a',
+  door: '#a8743d',
+  tree: '#2e5a2a',
+  rock: '#7d7d76',
+};
