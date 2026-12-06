@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bee Valley — пчеловодный симулятор</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #2b3a2e;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    color: #fff;
+  }
+  h1 { font-size: 20px; margin: 10px 0 4px; color: #ffcf4d; }
+  .subtitle { font-size: 12px; color: #cfe3c0; margin-bottom: 8px; }
+  #gameCanvas {
+    border: 3px solid #1d281f;
+    border-radius: 6px;
+    background: #8fce6e;
+    image-rendering: auto;
+  }
+  .toolbar { margin: 8px 0; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .toolbar button, .panel button {
+    background: #ffcf4d; color: #4a3200; border: none;
+    padding: 8px 14px; border-radius: 6px; font-weight: bold; cursor: pointer;
+    font-size: 13px;
+  }
+  .toolbar button:hover, .panel button:hover { background: #ffe28a; }
+  .toolbar button.alt, .panel button.alt { background: #e0705c; color: #fff; }
+  .toolbar button.alt:hover, .panel button.alt:hover { background: #f08a76; }
+  .panel {
+    position: absolute; top: 60px; left: 50%; transform: translateX(-50%);
+    width: 480px; max-height: 460px; overflow-y: auto;
+    background: rgba(30, 40, 32, 0.96);
+    border: 2px solid #ffcf4d; border-radius: 10px;
+    padding: 12px; z-index: 10; display: none;
+  }
+  .panel h3 { color: #ffcf4d; margin: 8px 0 6px; font-size: 15px; }
+  .shop-tabs { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+  .shop-tabs button { font-size: 12px; padding: 5px 10px; }
+  .shop-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,0.08); gap: 8px;
+  }
+  .muted { color: #9db39a; font-size: 12px; }
+  .owned { color: #8fe08f; font-size: 12px; font-weight: bold; }
+  .quest { padding: 8px; margin: 6px 0; border-radius: 6px; background: rgba(255,255,255,0.06); }
+  .quest.active { border: 1px solid #ffcf4d; }
+  .quest.done { opacity: 0.55; }
+  .help { font-size: 12px; color: #cfe3c0; margin: 8px 0; text-align: center; }
+  .wrap { position: relative; }
+</style>
+</head>
+<body>
+  <h1>🐝 Bee Valley</h1>
+  <div class="subtitle">Пчеловодный симулятор: собирай пыльцу, расти улей, открывай поля</div>
+  <div class="toolbar">
+    <button id="btn-shop">🛒 Магазин (B)</button>
+    <button id="btn-eggs">🥚 Яйца</button>
+    <button id="btn-bees">🐝 Пчёлы</button>
+    <button id="btn-gear">🎽 Снаряжение</button>
+    <button id="btn-quests">📜 Квесты (Q)</button>
+    <button id="btn-reset" class="alt">🔄 Заново</button>
+  </div>
+  <div class="help">
+    WASD / стрелки — движение · <b>Пробел</b> или ЛКМ — сбор пыльцы · <b>E</b> у улья — конвертировать в мёд · B — магазин · Q — квесты · Esc — закрыть
+  </div>
+  <div class="wrap">
+    <canvas id="gameCanvas" width="960" height="600"></canvas>
+    <div class="panel" id="shop-panel" data-hidden="1">
+      <div class="shop-tabs">
+        <button class="shop-tab" data-tab="tools">Инструменты</button>
+        <button class="shop-tab" data-tab="gear">Снаряжение</button>
+        <button class="shop-tab" data-tab="eggs">Яйца и поля</button>
+        <button class="shop-tab" data-tab="bees">Улей</button>
+      </div>
+      <div id="shop-body" data-tab="tools"></div>
+    </div>
+    <div class="panel" id="quests-panel" data-hidden="1">
+      <div id="quests-body"></div>
+    </div>
+  </div>
+  <script src="game.js"></script>
+</body>
+</html>
