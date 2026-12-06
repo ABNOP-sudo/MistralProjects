@@ -4,7 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Последний Рассвет — зомби выживание</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=3">
+  <script>
+    (function () {
+      function showErr(msg) {
+        var d = document.createElement('div');
+        d.style.cssText = 'position:fixed;bottom:10px;left:10px;right:10px;z-index:9999;' +
+          'background:#5a1520;color:#ffd7d7;font:13px monospace;padding:10px;border-radius:8px;' +
+          'white-space:pre-wrap;word-break:break-all;';
+        d.textContent = '⚠️ ' + msg;
+        document.body.appendChild(d);
+      }
+      window.addEventListener('error', function (e) {
+        showErr((e.message || 'ошибка') + '\n' + (e.filename || '') + ':' + (e.lineno || '?'));
+      });
+      window.addEventListener('unhandledrejection', function (e) {
+        showErr('Promise: ' + ((e.reason && e.reason.message) || e.reason));
+      });
+    })();
+  </script>
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -32,6 +50,6 @@
 
   <div id="screen" class="hidden"></div>
 
-  <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/main.js?v=3"></script>
 </body>
 </html>
