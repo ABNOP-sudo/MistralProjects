@@ -326,12 +326,15 @@ class Game {
   }
 }
 
+let gameInstance = null;
+
 function resize() {
   canvas.width = window.innerWidth;
   canvas.height = window.innerHeight;
-  if (window.game) window.game.camera.resize(canvas.width, canvas.height);
+  if (gameInstance) gameInstance.camera.resize(canvas.width, canvas.height);
 }
 window.addEventListener('resize', resize);
 resize();
 
-window.game = new Game();
+gameInstance = new Game();
+window.zombieGame = gameInstance;
