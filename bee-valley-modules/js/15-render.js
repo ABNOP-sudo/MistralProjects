@@ -233,14 +233,17 @@ function drawSpace() {
   g.addColorStop(1, '#241452');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
+  // сцена рассчитана на 960x600 — центрируем в актуальный вид
+  const ox = (W - 960) / 2, oy = (H - 600) / 2;
+  ctx.save();
+  ctx.translate(ox, oy);
   // туманности
-  for (const [fx, fy, nr, col] of [[0.23, 0.25, 130, 'rgba(120,80,220,0.14)'], [0.73, 0.37, 160, 'rgba(60,140,220,0.12)'], [0.5, 0.15, 100, 'rgba(220,80,180,0.10)']]) {
+  for (const [nx, ny, nr, col] of [[220, 150, 130, 'rgba(120,80,220,0.14)'], [700, 220, 160, 'rgba(60,140,220,0.12)'], [480, 90, 100, 'rgba(220,80,180,0.10)']]) {
     ctx.fillStyle = col;
-    ctx.beginPath(); ctx.ellipse(fx * W, fy * H, nr, nr * 0.55, 0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(nx, ny, nr, nr * 0.55, 0.5, 0, Math.PI * 2); ctx.fill();
   }
   // звёзды
   for (const s of spaceStars) {
-    if (s.x > W || s.y > H) continue;
     ctx.globalAlpha = 0.5 + 0.5 * Math.abs(Math.sin(s.tw + time * 1.5));
     ctx.fillStyle = '#fff';
     ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
@@ -249,16 +252,94 @@ function drawSpace() {
 
   // планета-земля далеко снизу
   ctx.fillStyle = '#2d5a9e';
-  ctx.beginPath(); ctx.arc(W / 2, H + 160, 220, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(480, 760, 220, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#4d8f4f';
-  ctx.beginPath(); ctx.ellipse(W / 2 - 60, H + 40, 60, 24, 0.4, 0, Math.PI * 2); ctx.ellipse(W / 2 + 80, H + 60, 40, 16, -0.3, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(420, 640, 60, 24, 0.4, 0, Math.PI * 2); ctx.ellipse(560, 660, 40, 16, -0.3, 0, Math.PI * 2); ctx.fill();
 
   // заголовок
   ctx.fillStyle = '#fff';
   ctx.font = 'bold 18px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(AMULET_KINDS[spaceMode].spaceName + ' — выбери амулет (E)', W / 2, 42);
+  ctx.fillText(AMULET_KINDS[spaceMode].spaceName + ' — выбери амулет (E)', 480, 42);
+  ctx.font = '12px sans-serif';
+  ctx.fillStyle = '#a9b8e8';
+  ctx.fillText('Статы случайные. Тиры есть только у Звёздного амулета. Можно носить Лунный, Звёздный и Амулет жука одновременно', 480, 62);
+
+  // пьедесталы с амулетами
+  spacePedestals().forEach((t, i) => {
+    const pp = spacePedestalPos(i);
+    const price = t.price;
+    const afford = state.honey >= price;
+    const near = Math.hypot(spacePlayer.x - pp.x, spacePlayer.y - pp.y) < 80;
+    ctx.fillStyle = 'rgba(255,255,255,0.10)';
+    ctx.fillRect(pp.x - 34, pp.y + 16, 68, 60);
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.fillRect(pp.x - 34, pp.y + 16, 68, 8);
+    // амулет
+    const bob = Math.sin(time * 2 + i) * 5;
+    ctx.fillStyle = t.color;
+    ctx.beginPath();
+    ctx.arc(pp.x, pp.y - 24 + bob, 20, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.beginPath(); ctx.ellipse(pp.x - 7, pp.y - 31 + bob, 6, 9, -0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(pp.x, pp.y - 24 + bob, 20, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.fillText(t.name, pp.x, pp.y + 100);
+    ctx.font = '12px sans-serif';
+    ctx.fillStyle = afford ? '#7ee87e' : '#ff8a8a';
+    ctx.fillText(fmt(price) + ' мёда', pp.x, pp.y + 116);
+    ctx.font = '11px sans-serif';
+    ctx.fillStyle = '#cdd6ff';
+    ctx.fillText(t.stats + ' стата · +' + t.min + '…' + t.max + '%', pp.x, pp.y + 130);
+    if (near) {
+      ctx.fillStyle = '#ffd94d';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText('E — получить', pp.x, pp.y - 56 + bob);
+    }
+  });
+
+  // портал возврата
+  const nearExit = Math.hypot(spacePlayer.x - 480, spacePlayer.y - 545) < 75;
+  ctx.strokeStyle = nearExit ? '#ffd94d' : '#8fb0ff';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.ellipse(480, 545, 60, 22, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(143,176,255,0.4)';
+  ctx.beginPath(); ctx.ellipse(480, 545, 44, 15 + Math.sin(time * 3) * 3, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.fillText('ВЕРНУТЬСЯ НА ЗЕМЛЮ (E)', 480, 585);
+
+  // астронавт (игрок)
+  const bob2 = Math.sin(player.anim) * 2;
+  drawShadow(spacePlayer.x, spacePlayer.y + 14, 12, 5, 0.3);
+  ctx.save();
+  ctx.translate(spacePlayer.x, spacePlayer.y + bob2);
+  ctx.fillStyle = '#e8ecf4';
+  ctx.beginPath(); ctx.arc(0, -6, 13, 0, Math.PI * 2); ctx.fill();
+  ctx.fillRect(-10, 4, 20, 12);
+  ctx.fillStyle = '#22304a';
+  ctx.beginPath(); ctx.ellipse(player.dir * 4, -8, 7, 5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#c9d2e2';
+  ctx.fillRect(-16, -4, 5, 12);
+  ctx.fillRect(11, -4, 5, 12);
+  ctx.restore();
+
+  ctx.restore();
+
+  // HUD: мёд и пыльца
+  const bag = getBag();
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.fillRect(8, 8, 260, 50);
+  ctx.fillStyle = '#ffcf4d';
+  ctx.font = 'bold 14px sans-serif';
   ctx.textAlign = 'left';
+  ctx.fillText('Мёд: ' + fmt(state.honey), 16, 30);
+  ctx.fillStyle = '#fff';
+  ctx.font = '12px sans-serif';
   ctx.fillText('Пыльца: ' + fmt(state.pollen) + ' / ' + fmt(bag.cap), 16, 48);
 }
 
