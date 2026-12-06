@@ -214,9 +214,9 @@ function beeGather(bee) {
   const def = BEES[bee.id];
   let g = def.gather;
   if (bee.gifted) g *= 1.5;
-  if (state.buffs.rage) g *= 1.5;
-  if (state.buffs.love) g *= 1.5;
-  if (state.buffs.melody) g *= 2;
+  g *= 1 + 0.5 * buffStacks('rage');
+  g *= 1 + 0.5 * buffStacks('love');
+  g *= 1 + 1.0 * buffStacks('melody');
   return g;
 }
 
@@ -335,11 +335,38 @@ function fmt(n) {
   return String(n);
 }
 
+// ---------------- Бафы (стакаются) ----------------
+// повторный токен: +1 стак (до cap) и обновление длительности
+const BUFFS = {
+  haste:       { dur: 12, cap: 5 },
+  focus:       { dur: 10, cap: 8 },
+  red_boost:   { dur: 15, cap: 10 },
+  blue_boost:  { dur: 15, cap: 10 },
+  white_boost: { dur: 15, cap: 10 },
+  melody:      { dur: 15, cap: 5 },
+  love:        { dur: 20, cap: 10 },
+  rage:        { dur: 15, cap: 6 },
+};
+
+function addBuff(name) {
+  const def = BUFFS[name];
+  const b = state.buffs[name];
+  if (b) {
+    b.s = Math.min(def.cap, b.s + 1);
+    b.t = def.dur;
+  } else {
+    state.buffs[name] = { t: def.dur, s: 1 };
+  }
+}
+
+function buffStacks(name) {
+  const b = state.buffs[name];
+  return b ? b.s : 0;
+}
+
 function flowerBoost(color) {
-  if (state.buffs.red_boost && color === 'red') return 2;
-  if (state.buffs.blue_boost && color === 'blue') return 2;
-  if (state.buffs.white_boost && color === 'white') return 2;
-  return 1;
+  const s = buffStacks(color + '_boost');
+  return s ? 1 + s : 1;
 }
 
 function addPollen(amount, color, x, y) {
@@ -379,7 +406,7 @@ function spawnParticles(x, y, color, n) {
 // ---------------- Сбор инструментом ----------------
 function toolHit() {
   const tool = getTool();
-  let crit = Math.random() < (state.buffs.focus ? 0.30 : 0.05);
+  let crit = Math.random() < (0.05 + 0.1 * buffStacks('focus'));
   let hits = 0;
   const r = tool.radius;
   for (const fl of flowers) {
@@ -432,15 +459,15 @@ function applyToken(tk) {
   const def = TOKENS[tk.type];
   const S = state;
   switch (tk.type) {
-    case 'haste': S.buffs.haste = 12; break;
-    case 'focus': S.buffs.focus = 10; break;
+    case 'haste': addBuff('haste'); break;
+    case 'focus': addBuff('focus'); break;
     case 'pollen': addPollen(60 + S.stats.pollenTotal * 0.0002, 'white', tk.x, tk.y); break;
     case 'pollen_big': addPollen(300 + S.stats.pollenTotal * 0.0008, 'white', tk.x, tk.y); break;
     case 'honey': { const h = 100 + S.stats.honeyEarned * 0.0002; addHoney(h); spawnParticles(tk.x, tk.y, '#ffb84d', 8); break; }
-    case 'gift': { const h = 200 + S.stats.honeyEarned * 0.0004; addHoney(h); S.buffs.love = 20; spawnParticles(tk.x, tk.y, '#ff9ecb', 10); break; }
-    case 'red_boost': S.buffs.red_boost = 15; break;
-    case 'blue_boost': S.buffs.blue_boost = 15; break;
-    case 'white_boost': S.buffs.white_boost = 15; break;
+    case 'gift': { const h = 200 + S.stats.honeyEarned * 0.0004; addHoney(h); addBuff('love'); spawnParticles(tk.x, tk.y, '#ff9ecb', 10); break; }
+    case 'red_boost': addBuff('red_boost'); break;
+    case 'blue_boost': addBuff('blue_boost'); break;
+    case 'white_boost': addBuff('white_boost'); break;
     case 'bomb': bomb(tk.x, tk.y, 130, null); break;
     case 'big_bomb': bomb(tk.x, tk.y, 190, null); break;
     case 'red_bomb': bomb(tk.x, tk.y, 170, 'red'); break;
@@ -451,11 +478,12 @@ function applyToken(tk) {
       }
       break;
     }
-    case 'melody': S.buffs.melody = 15; break;
-    case 'love': S.buffs.love = 20; break;
-    case 'rage': S.buffs.rage = 15; break;
+    case 'melody': addBuff('melody'); break;
+    case 'love': addBuff('love'); break;
+    case 'rage': addBuff('rage'); break;
   }
-  msg('Токен: ' + def.name);
+  const stk = state.buffs[tk.type];
+  msg('Токен: ' + def.name + (stk && stk.s > 1 ? ' ×' + stk.s : ''));
   spawnParticles(tk.x, tk.y, def.color, 8);
 }
 
@@ -601,7 +629,8 @@ function update(dt) {
   if (keys['s'] || keys['arrowdown']) iy += 1;
   if (keys['a'] || keys['arrowleft']) ix -= 1;
   if (keys['d'] || keys['arrowright']) ix += 1;
-  const sp = 190 * getBoots().speed * (state.buffs.haste ? 1.4 : 1);
+  const hs = buffStacks('haste');
+  const sp = 190 * getBoots().speed * (hs ? 1.3 + 0.1 * hs : 1);
   if (ix || iy) {
     const l = Math.hypot(ix, iy);
     player.x += (ix / l) * sp * dt;
@@ -614,8 +643,9 @@ function update(dt) {
 
   // бафы
   for (const k of Object.keys(state.buffs)) {
-    state.buffs[k] -= dt;
-    if (state.buffs[k] <= 0) delete state.buffs[k];
+    const b = state.buffs[k];
+    b.t -= dt;
+    if (b.t <= 0) delete state.buffs[k];
   }
 
   // сбор
@@ -1202,7 +1232,7 @@ function render() {
     ctx.fillRect(8, by, 150, 20);
     ctx.fillStyle = '#fff';
     ctx.font = '12px sans-serif';
-    ctx.fillText((buffNames[k] || k) + ' ' + Math.ceil(state.buffs[k]) + 'с', 14, by + 14);
+    ctx.fillText((buffNames[k] || k) + ' ×' + state.buffs[k].s + '  ' + Math.ceil(state.buffs[k].t) + 'с', 14, by + 14);
     by += 24;
   }
 
