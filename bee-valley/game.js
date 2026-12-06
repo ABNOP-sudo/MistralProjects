@@ -115,10 +115,10 @@ const BOOTS = [
 
 // ---------------- Шляпы (ускоряют способности пчёл) ----------------
 const HATS = [
-  { id: 'none',      name: 'Без шляпы',            price: 0,      cdr: 1.00, ic: 0    },
-  { id: 'propeller', name: 'Шапка с пропеллером',  price: 35000,  cdr: 0.80, ic: 0    },
-  { id: 'beekeeper', name: 'Шляпа пчеловода',      price: 300000, cdr: 0.65, ic: 0.15 },
-  { id: 'crown',     name: 'Медовая корона',       price: 3500000,cdr: 0.50, ic: 0.25 },
+  { id: 'none',      name: 'Без шляпы',            price: 0,      cdr: 1.00 /* , ic: 0    */ },
+  { id: 'propeller', name: 'Шапка с пропеллером',  price: 35000,  cdr: 0.80 /* , ic: 0    */ },
+  { id: 'beekeeper', name: 'Шляпа пчеловода',      price: 300000, cdr: 0.65 /* , ic: 0.15 */ },
+  { id: 'crown',     name: 'Медовая корона',       price: 3500000,cdr: 0.50 /* , ic: 0.25 */ },
 ];
 
 // ---------------- Яйца ----------------
@@ -162,13 +162,15 @@ const FIELD_H = 4 * TILE + 24;
 const HIVE = { x: 160, y: 620 };
 const WORLD = { w: 2350, h: 1850 };
 
-// ---------------- Мгновенные конвертеры (как в оригинале: 3 машины на карте) ----------------
+// ---------------- Мгновенные конвертеры (ВРЕМЕННО ОТКЛЮЧЕНЫ — раскомментируй этот блок и блоки с меткой [IC]) ----------------
+/*
 const IC_COOLDOWN = 180;
 const INSTANT_CONVERTERS = [
   { id: 'starter',  name: 'Конвертер у улья',    x: 330,  y: 1000, bees: 0  },
   { id: 'gate',     name: 'Конвертер у врат',    x: 1050, y: 480,  bees: 10 },
   { id: 'mountain', name: 'Конвертер у вершины', x: 1800, y: 1750, bees: 25 },
 ];
+*/
 
 // ---------------- Мобы ----------------
 const MOB_KINDS = {
@@ -220,7 +222,7 @@ function newState() {
     eggs: {},
     sprinkler: 'none',
     placedSprinklers: [],
-    ic: { starter: 0, gate: 0, mountain: 0 },
+    // [IC] ic: { starter: 0, gate: 0, mountain: 0 },
     bees: [],
     fields: { sunflower: true, dandelion: true },
     quest: 0,
@@ -392,9 +394,13 @@ function flowerBoost(color) {
 }
 
 function icPercent() {
+  // [IC] мгновенная конвертация временно отключена
+  return 0;
+  /*
   let ic = HATS.find(h => h.id === state.hat).ic || 0;
   if (state.bees.some(b => b.id === 'photon' && b.gifted)) ic += 0.05;
   return Math.min(ic, 0.9);
+  */
 }
 
 function addPollen(amount, color, x, y) {
@@ -413,7 +419,7 @@ function addPollen(amount, color, x, y) {
     if (x !== undefined) spawnParticles(x, y, '#ffb84d', 2);
   }
   if (gain <= 0) {
-    if (instant <= 0 && Math.random() < 0.02) msg('Сумка полна! Идите к улью или конвертеру (E)');
+    if (instant <= 0 && Math.random() < 0.02) msg('Сумка полна! Идите к улью (E) — конвертировать пыльцу');
     return instant;
   }
   state.pollen += gain;
@@ -662,6 +668,7 @@ function updateMob(m, dt) {
   m.y = Math.max(f.y + 10, Math.min(f.y + FIELD_H - 10, m.y));
 }
 
+/* [IC] функция временно отключена
 function useInstantConverter(c) {
   if (state.pollen <= 0) return false;
   if (state.bees.length < c.bees) { msg('Нужно ' + c.bees + ' пчёл в улье'); return false; }
@@ -675,6 +682,7 @@ function useInstantConverter(c) {
   saveGame();
   return true;
 }
+*/
 
 // ---------------- Поливалки и пузыри: логика ----------------
 
@@ -767,7 +775,7 @@ function update(dt) {
   }
 
   // конвертация
-  for (const id in state.ic) state.ic[id] = Math.max(0, state.ic[id] - dt);
+  // [IC] for (const id in state.ic) state.ic[id] = Math.max(0, state.ic[id] - dt);
   const dHive = Math.hypot(player.x - HIVE.x, player.y - HIVE.y);
   if (dHive < 80 && state.pollen > 0 && keys['e']) {
     const converted = state.pollen;
@@ -777,10 +785,12 @@ function update(dt) {
     spawnParticles(HIVE.x, HIVE.y - 20, '#ffb84d', 12);
     keys['e'] = false;
   }
+  /* [IC]
   if (keys['e'] && dHive >= 80) {
     const conv = INSTANT_CONVERTERS.find(c => Math.hypot(player.x - c.x, player.y - c.y) < 70);
     if (conv && useInstantConverter(conv)) keys['e'] = false;
   }
+  */
 
   // пчёлы
   for (const bee of state.bees) updateBee(bee, dt);
@@ -871,7 +881,7 @@ function saveGame() {
       fields: state.fields,
       sprinkler: state.sprinkler,
       placedSprinklers: state.placedSprinklers,
-      ic: state.ic,
+      // [IC] ic: state.ic,
       quest: state.quest,
       stats: state.stats,
     }));
@@ -1225,6 +1235,7 @@ function render() {
   ctx.textAlign = 'center';
   ctx.fillText('УЛЕЙ (E)', HIVE.x, HIVE.y + 60);
 
+  /* [IC] отрисовка конвертеров временно отключена
   // мгновенные конвертеры
   for (const c of INSTANT_CONVERTERS) {
     const locked = state.bees.length < c.bees;
@@ -1254,6 +1265,7 @@ function render() {
     ctx.fillStyle = locked ? '#ffd6d6' : cd > 0 ? '#ffe9c9' : '#c9ffd9';
     ctx.fillText(locked ? 'нужно ' + c.bees + ' пчёл' : cd > 0 ? '⏳ ' + Math.ceil(cd) + 'с' : 'E — конвертировать', c.x, c.y + 50);
   }
+  */
 
   // поливалки
   if (state.placedSprinklers.length > 0) {
@@ -1522,7 +1534,7 @@ function renderShop() {
     }
   } else if (tab === 'bees') {
     html += '<h3>Улей (' + state.bees.length + '/25)</h3>';
-    html += '<div class="muted">Мгновенная конвертация: ' + Math.round(icPercent() * 100) + '% собранной пыльцы сразу в мёд</div>';
+    // [IC] html += '<div class="muted">Мгновенная конвертация: ' + Math.round(icPercent() * 100) + '% собранной пыльцы сразу в мёд</div>';
     const byRarity = {};
     for (const bee of state.bees) {
       const def = BEES[bee.id];
@@ -1725,9 +1737,9 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined') {
 // тестовые хуки для Node (без DOM)
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    BEES, EGGS, TOOLS, BAGS, BOOTS, HATS, FIELDS, QUESTS, TOKENS, MOB_KINDS, SPRINKLERS, INSTANT_CONVERTERS,
+    BEES, EGGS, TOOLS, BAGS, BOOTS, HATS, FIELDS, QUESTS, TOKENS, MOB_KINDS, SPRINKLERS, /* [IC] INSTANT_CONVERTERS, */
     rollBeeFromEgg, questProgress, checkQuests, toolHit, update, spawnToken, applyToken,
-    toggleSprinkler, popBubble, updateSprinklers, useInstantConverter, icPercent,
+    toggleSprinkler, popBubble, updateSprinklers, /* [IC] useInstantConverter, */ icPercent,
     bomb, addPollen, hatchEgg, newBee, initFlowers, initMobs, killMob,
     getState: () => state,
     setState: (s) => { state = s; },
