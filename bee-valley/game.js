@@ -370,6 +370,9 @@ let particles = [];
 let messages = [];
 let keys = {};
 let mouse = { x: 0, y: 0, down: false, worldX: 0, worldY: 0 };
+let touchMove = { active: false, x: 0, y: 0 };
+let touchGather = false;
+let touchUI = false;
 let camera = { x: 0, y: 0 };
 let player = { x: HIVE.x + 60, y: HIVE.y + 120, vx: 0, vy: 0, dir: 1, anim: 0 };
 let time = 0;
@@ -1537,6 +1540,7 @@ function update(dt) {
   if (keys['s'] || keys['arrowdown']) iy += 1;
   if (keys['a'] || keys['arrowleft']) ix -= 1;
   if (keys['d'] || keys['arrowright']) ix += 1;
+  if (touchMove.active) { ix = touchMove.x; iy = touchMove.y; }
   const hs = buffStacks('haste');
   const sp = 190 * getBoots().speed * (hs ? 1.3 + 0.1 * hs : 1) * amuletMult('speed');
   if (spaceMode) {
@@ -1586,7 +1590,7 @@ function update(dt) {
 
   // сбор
   state.cdTimer -= dt;
-  const gathering = (keys[' '] || mouse.down) && !spaceMode;
+  const gathering = (keys[' '] || mouse.down || touchGather) && !spaceMode;
   if (gathering && state.cdTimer <= 0) {
     state.cdTimer = getTool().cd;
     toolHit();
@@ -3465,7 +3469,70 @@ function initInput(canvas) {
     mouse.worldX = mouse.x + camera.x;
     mouse.worldY = mouse.y + camera.y;
   });
+  initTouchUI(canvas);
   window.addEventListener('beforeunload', saveGame);
+}
+
+// ---------------- Сенсорное управление (телефон/планшет) ----------------
+function isTouchDevice() {
+  return ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+}
+
+function initTouchUI(canvas) {
+  if (!isTouchDevice()) return;
+  touchUI = true;
+  document.body.classList.add('touch');
+
+  const joy = document.getElementById('joy');
+  const knob = document.getElementById('joy-knob');
+  if (joy && knob) {
+    const R = 50, DEAD = 0.25;
+    let joyId = null;
+    const applyTouch = (t) => {
+      const r = joy.getBoundingClientRect();
+      let dx = t.clientX - (r.left + r.width / 2);
+      let dy = t.clientY - (r.top + r.height / 2);
+      const d = Math.hypot(dx, dy);
+      if (d > R) { dx = (dx / d) * R; dy = (dy / d) * R; }
+      knob.style.left = (35 + dx) + 'px';
+      knob.style.top = (35 + dy) + 'px';
+      const nx = dx / R, ny = dy / R;
+      if (Math.hypot(nx, ny) < DEAD) {
+        touchMove.active = false; touchMove.x = 0; touchMove.y = 0;
+      } else {
+        touchMove.active = true; touchMove.x = nx; touchMove.y = ny;
+      }
+    };
+    const resetJoy = () => {
+      joyId = null;
+      touchMove.active = false; touchMove.x = 0; touchMove.y = 0;
+      knob.style.left = '35px'; knob.style.top = '35px';
+    };
+    joy.addEventListener('touchstart', (e) => { e.preventDefault(); joyId = e.changedTouches[0].identifier; applyTouch(e.changedTouches[0]); }, { passive: false });
+    joy.addEventListener('touchmove', (e) => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === joyId) applyTouch(t); }, { passive: false });
+    joy.addEventListener('touchend', (e) => { for (const t of e.changedTouches) if (t.identifier === joyId) resetJoy(); });
+    joy.addEventListener('touchcancel', (e) => { for (const t of e.changedTouches) if (t.identifier === joyId) resetJoy(); });
+  }
+
+  const bindHold = (el, on, off) => {
+    if (!el) return;
+    el.addEventListener('touchstart', (e) => { e.preventDefault(); on(); }, { passive: false });
+    el.addEventListener('touchend', (e) => { e.preventDefault(); off && off(); }, { passive: false });
+    el.addEventListener('touchcancel', () => { off && off(); });
+  };
+
+  bindHold(document.getElementById('tbtn-gather'), () => { touchGather = true; }, () => { touchGather = false; });
+  bindHold(canvas, () => { mouse.down = true; }, () => { mouse.down = false; });
+
+  const tap = (id, fn) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('touchstart', (e) => { e.preventDefault(); fn(); }, { passive: false });
+  };
+  tap('tbtn-e', () => { keys['e'] = true; setTimeout(() => { keys['e'] = false; }, 200); });
+  tap('tbtn-b', () => togglePanel('shop-panel', 'tools'));
+  tap('tbtn-q', () => togglePanel('quests-panel'));
+  tap('tbtn-p', () => toggleSprinkler());
+  tap('tbtn-esc', () => { if (spaceMode) exitSpace(); closePanels(); });
 }
 
 // ---------------- Инициализация ----------------
@@ -3557,6 +3624,8 @@ if (typeof module !== 'undefined' && module.exports) {
     getPlayer: () => player,
     setPlayer: (p) => { Object.assign(player, p); },
     getMobs: () => mobs,
+    getTouchMove: () => touchMove, setTouchMove: (x, y, active) => { touchMove.x = x; touchMove.y = y; touchMove.active = !!active; },
+    setTouchGather: (v) => { touchGather = !!v; }, isTouchUI: () => touchUI,
     getTokens: () => tokens,
     getFlowers: () => flowers,
     msg,

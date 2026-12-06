@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Bee Valley — пчеловодный симулятор</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -22,6 +22,49 @@
     border-radius: 6px;
     background: #8fce6e;
     image-rendering: auto;
+    max-width: 100%;
+    height: auto;
+    touch-action: none;
+  }
+  #touch-ui { display: none; }
+  body.touch #touch-ui { display: block; }
+  #joy {
+    position: absolute; left: 18px; bottom: 18px;
+    width: 120px; height: 120px; border-radius: 50%;
+    background: rgba(255,255,255,0.12);
+    border: 2px solid rgba(255,255,255,0.35);
+    touch-action: none; z-index: 8;
+  }
+  #joy.on { background: rgba(255,255,255,0.2); }
+  #joy-knob {
+    position: absolute; left: 35px; top: 35px;
+    width: 50px; height: 50px; border-radius: 50%;
+    background: rgba(255,255,255,0.55);
+    border: 2px solid rgba(255,255,255,0.7);
+    pointer-events: none;
+  }
+  #tbtn-gather {
+    position: absolute; right: 20px; bottom: 22px;
+    width: 78px; height: 78px; border-radius: 50%;
+    background: rgba(255,207,77,0.85); color: #4a3200;
+    border: 3px solid rgba(255,255,255,0.5);
+    font-size: 30px; z-index: 8; touch-action: none;
+  }
+  .tcol {
+    position: absolute; right: 20px; bottom: 112px;
+    display: flex; flex-direction: column; gap: 8px; z-index: 8;
+  }
+  .tcol button {
+    width: 52px; height: 44px; border-radius: 10px;
+    background: rgba(30,40,32,0.8); color: #ffcf4d;
+    border: 2px solid rgba(255,207,77,0.6);
+    font-weight: bold; font-size: 17px; touch-action: none;
+  }
+  @media (max-width: 540px) {
+    .panel { width: 94vw; max-height: 60vh; }
+    .toolbar button { padding: 6px 9px; font-size: 11px; }
+    h1 { font-size: 16px; }
+    .help { display: none; }
   }
   .toolbar { margin: 8px 0; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
   .toolbar button, .panel button {
@@ -72,10 +115,22 @@
     <button id="btn-reset" class="alt">🔄 Заново</button>
   </div>
   <div class="help">
-    WASD / стрелки — движение · <b>Пробел</b> или ЛКМ — сбор пыльцы · <b>E</b> у улья — конвертировать в мёд · B — магазин · Q — квесты · <b>P</b> — поставить/поднять поливалку · Esc — закрыть
+    WASD / стрелки — движение · <b>Пробел</b> или ЛКМ — сбор пыльцы · <b>E</b> у улья — конвертировать в мёд · B — магазин · Q — квесты · <b>P</b> — поставить/поднять поливалку · Esc — закрыть<br>
+    📱 На телефоне: джойстик слева · 🐝 — собирать (или держи палец на экране) · E — действие · 🛒/📜/💧 — панели · ✕ — закрыть
   </div>
   <div class="wrap">
     <canvas id="gameCanvas" width="960" height="600"></canvas>
+    <div id="touch-ui">
+      <div id="joy"><div id="joy-knob"></div></div>
+      <div class="tcol">
+        <button id="tbtn-e">E</button>
+        <button id="tbtn-b">🛒</button>
+        <button id="tbtn-q">📜</button>
+        <button id="tbtn-p">💧</button>
+        <button id="tbtn-esc">✕</button>
+      </div>
+      <button id="tbtn-gather">🐝</button>
+    </div>
     <div class="panel" id="shop-panel" data-hidden="1">
       <div class="shop-tabs">
         <button class="shop-tab" data-tab="tools">Инструменты</button>
