@@ -87,6 +87,19 @@
     #joy { width: 110px; height: 110px; }
     #tbtn-gather { width: 70px; height: 70px; font-size: 27px; }
   }
+  body.touch .wrap:fullscreen #gameCanvas, body.touch .wrap:-webkit-full-screen #gameCanvas { width: 100%; height: 100%; }
+  @media (max-height: 540px) and (orientation: landscape) {
+    body.touch h1, body.touch .subtitle, body.touch .help { display: none; }
+    body.touch .wrap { width: 100vw; }
+    body.touch #gameCanvas { width: 100vw; height: 100vh; height: 100dvh; border: none; border-radius: 0; display: block; }
+    body.touch .toolbar { position: fixed; top: 6px; left: 50%; transform: translateX(-50%); margin: 0; z-index: 9; }
+    body.touch .toolbar button { padding: 4px 8px; font-size: 11px; background: rgba(30,40,32,0.85); color: #ffcf4d; }
+    body.touch .toolbar button.alt { background: rgba(120,50,40,0.85); color: #fff; }
+    body.touch .panel { top: 44px; max-height: 72vh; }
+    #joy { left: 12px; bottom: 12px; }
+    #tbtn-gather { right: 12px; bottom: 14px; }
+    .tcol { right: 12px; bottom: 84px; }
+  }
   .toolbar { margin: 8px 0; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
   .toolbar button, .panel button {
     background: #ffcf4d; color: #4a3200; border: none;
@@ -175,23 +188,23 @@
       <div id="amulet-body"></div>
     </div>
   </div>
-  <script src="js/01-data.js?v=20261206c"></script>
-  <script src="js/02-state.js?v=20261206c"></script>
-  <script src="js/03-world.js?v=20261206c"></script>
-  <script src="js/04-helpers.js?v=20261206c"></script>
-  <script src="js/05-amulets.js?v=20261206c"></script>
-  <script src="js/06-gather.js?v=20261206c"></script>
-  <script src="js/07-bees.js?v=20261206c"></script>
-  <script src="js/08-mobs.js?v=20261206c"></script>
-  <script src="js/09-space.js?v=20261206c"></script>
-  <script src="js/10-sprinklers.js?v=20261206c"></script>
-  <script src="js/11-abilities.js?v=20261206c"></script>
-  <script src="js/12-update.js?v=20261206c"></script>
-  <script src="js/13-save.js?v=20261206c"></script>
-  <script src="js/14-progress.js?v=20261206c"></script>
-  <script src="js/15-render.js?v=20261206c"></script>
-  <script src="js/16-ui.js?v=20261206c"></script>
-  <script src="js/17-input.js?v=20261206c"></script>
-  <script src="js/18-main.js?v=20261206c"></script>
+  <script src="js/01-data.js?v=20261206d"></script>
+  <script src="js/02-state.js?v=20261206d"></script>
+  <script src="js/03-world.js?v=20261206d"></script>
+  <script src="js/04-helpers.js?v=20261206d"></script>
+  <script src="js/05-amulets.js?v=20261206d"></script>
+  <script src="js/06-gather.js?v=20261206d"></script>
+  <script src="js/07-bees.js?v=20261206d"></script>
+  <script src="js/08-mobs.js?v=20261206d"></script>
+  <script src="js/09-space.js?v=20261206d"></script>
+  <script src="js/10-sprinklers.js?v=20261206d"></script>
+  <script src="js/11-abilities.js?v=20261206d"></script>
+  <script src="js/12-update.js?v=20261206d"></script>
+  <script src="js/13-save.js?v=20261206d"></script>
+  <script src="js/14-progress.js?v=20261206d"></script>
+  <script src="js/15-render.js?v=20261206d"></script>
+  <script src="js/16-ui.js?v=20261206d"></script>
+  <script src="js/17-input.js?v=20261206d"></script>
+  <script src="js/18-main.js?v=20261206d"></script>
 </body>
 </html>

@@ -2,8 +2,8 @@
 // ---------------- Космос (локация покупки Лунных и Звёздных амулетов) ----------------
 function initSpaceStars() {
   spaceStars = [];
-  for (let i = 0; i < 130; i++) {
-    spaceStars.push({ x: Math.random() * 960, y: Math.random() * 600, r: 0.5 + Math.random() * 1.6, tw: Math.random() * Math.PI * 2 });
+  for (let i = 0; i < 300; i++) {
+    spaceStars.push({ x: Math.random() * 1600, y: Math.random() * 860, r: 0.5 + Math.random() * 1.6, tw: Math.random() * Math.PI * 2 });
   }
 }
 

@@ -20,8 +20,10 @@ function initInput(canvas) {
   window.addEventListener('mouseup', () => { mouse.down = false; });
   canvas.addEventListener('mousemove', (e) => {
     const rect = canvas.getBoundingClientRect();
-    mouse.x = e.clientX - rect.left;
-    mouse.y = e.clientY - rect.top;
+    const sx = rect.width > 0 ? viewW / rect.width : 1;
+    const sy = rect.height > 0 ? viewH / rect.height : 1;
+    mouse.x = (e.clientX - rect.left) * sx;
+    mouse.y = (e.clientY - rect.top) * sy;
     mouse.worldX = mouse.x + camera.x;
     mouse.worldY = mouse.y + camera.y;
   });
@@ -33,6 +35,7 @@ function initInput(canvas) {
 function enableTouchUI() {
   touchUI = true;
   document.body.classList.add('touch');
+  if (typeof fitView === 'function') fitView();
 }
 
 function toggleFullscreen() {
@@ -113,6 +116,11 @@ function initTouchUI(canvas) {
   tap('tbtn-p', () => toggleSprinkler());
   tap('tbtn-esc', () => { if (spaceMode) exitSpace(); closePanels(); });
 
+  window.addEventListener('resize', fitView);
+  window.addEventListener('orientationchange', fitView);
+  document.addEventListener('fullscreenchange', fitView);
+  document.addEventListener('webkitfullscreenchange', fitView);
+
   let pref = null;
   try { pref = localStorage.getItem('beeValleyTouchUI'); } catch (e) {}
   if (pref === 'on') {
@@ -125,6 +133,7 @@ function initTouchUI(canvas) {
     const on = !document.body.classList.contains('touch');
     if (on) enableTouchUI();
     else { touchUI = false; document.body.classList.remove('touch'); touchMove.active = false; touchGather = false; }
+    fitView();
     try { localStorage.setItem('beeValleyTouchUI', on ? 'on' : 'off'); } catch (e) {}
     msg(on ? 'Сенсорное управление включено' : 'Сенсорное управление выключено');
   });

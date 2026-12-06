@@ -187,8 +187,8 @@ function update(dt) {
   // камера
   camera.x += (player.x - 480 - camera.x) * Math.min(1, dt * 5);
   camera.y += (player.y - 300 - camera.y) * Math.min(1, dt * 5);
-  camera.x = Math.max(0, Math.min(WORLD.w - 960, camera.x));
-  camera.y = Math.max(0, Math.min(WORLD.h - 600, camera.y));
+  camera.x = Math.max(0, Math.min(WORLD.w - viewW, camera.x));
+  camera.y = Math.max(0, Math.min(WORLD.h - viewH, camera.y));
 
   // автосейв
   saveTimer += dt;

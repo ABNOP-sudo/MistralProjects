@@ -169,6 +169,25 @@ function drawDecor(d) {
 let ctx = null;
 let canvasEl = null;
 
+// подгонка логического вида под фактический размер канваса (телефон: вид занимает весь экран без искажений)
+function fitView() {
+  if (typeof document === 'undefined' || !canvasEl) return;
+  if (!touchUI) {
+    viewW = 960; viewH = 600;
+    if (canvasEl.width !== 960) { canvasEl.width = 960; canvasEl.height = 600; }
+    return;
+  }
+  const r = canvasEl.getBoundingClientRect();
+  if (r.width < 10 || r.height < 10) return;
+  const aspect = r.width / r.height;
+  if (aspect >= 1) { viewH = 600; viewW = Math.round(Math.min(1500, 600 * aspect)); }
+  else { viewW = 600; viewH = Math.round(Math.min(1500, 600 / aspect)); }
+  const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
+  const k = Math.max(1, Math.min(2.5, (r.width / viewW) * dpr));
+  const w = Math.round(viewW * k), h = Math.round(viewH * k);
+  if (canvasEl.width !== w || canvasEl.height !== h) { canvasEl.width = w; canvasEl.height = h; }
+}
+
 function drawBeeSprite(x, y, bee, scale) {
   const def = BEES[bee.id];
   const bodyColor = def.color === 'red' ? '#ff7a6b' : def.color === 'blue' ? '#7ab5ff' : '#ffd94d';
@@ -207,7 +226,7 @@ function drawBeeSprite(x, y, bee, scale) {
 
 // космос: локация покупки Лунных и Звёздных амулетов
 function drawSpace() {
-  const W = 960, H = 600;
+  const W = viewW, H = viewH;
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, '#0a0e2a');
   g.addColorStop(0.6, '#181243');
@@ -215,12 +234,13 @@ function drawSpace() {
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
   // туманности
-  for (const [nx, ny, nr, col] of [[220, 150, 130, 'rgba(120,80,220,0.14)'], [700, 220, 160, 'rgba(60,140,220,0.12)'], [480, 90, 100, 'rgba(220,80,180,0.10)']]) {
+  for (const [fx, fy, nr, col] of [[0.23, 0.25, 130, 'rgba(120,80,220,0.14)'], [0.73, 0.37, 160, 'rgba(60,140,220,0.12)'], [0.5, 0.15, 100, 'rgba(220,80,180,0.10)']]) {
     ctx.fillStyle = col;
-    ctx.beginPath(); ctx.ellipse(nx, ny, nr, nr * 0.55, 0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(fx * W, fy * H, nr, nr * 0.55, 0.5, 0, Math.PI * 2); ctx.fill();
   }
   // звёзды
   for (const s of spaceStars) {
+    if (s.x > W || s.y > H) continue;
     ctx.globalAlpha = 0.5 + 0.5 * Math.abs(Math.sin(s.tw + time * 1.5));
     ctx.fillStyle = '#fff';
     ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
@@ -229,97 +249,25 @@ function drawSpace() {
 
   // планета-земля далеко снизу
   ctx.fillStyle = '#2d5a9e';
-  ctx.beginPath(); ctx.arc(480, 760, 220, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(W / 2, H + 160, 220, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#4d8f4f';
-  ctx.beginPath(); ctx.ellipse(420, 640, 60, 24, 0.4, 0, Math.PI * 2); ctx.ellipse(560, 660, 40, 16, -0.3, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(W / 2 - 60, H + 40, 60, 24, 0.4, 0, Math.PI * 2); ctx.ellipse(W / 2 + 80, H + 60, 40, 16, -0.3, 0, Math.PI * 2); ctx.fill();
 
   // заголовок
   ctx.fillStyle = '#fff';
   ctx.font = 'bold 18px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(AMULET_KINDS[spaceMode].spaceName + ' — выбери амулет (E)', 480, 42);
-  ctx.font = '12px sans-serif';
-  ctx.fillStyle = '#a9b8e8';
-  ctx.fillText('Статы случайные. Тиры есть только у Звёздного амулета. Можно носить Лунный, Звёздный и Амулет жука одновременно', 480, 62);
-
-  // пьедесталы с амулетами
-  spacePedestals().forEach((t, i) => {
-    const pp = spacePedestalPos(i);
-    const price = t.price;
-    const afford = state.honey >= price;
-    const near = Math.hypot(spacePlayer.x - pp.x, spacePlayer.y - pp.y) < 80;
-    ctx.fillStyle = 'rgba(255,255,255,0.10)';
-    ctx.fillRect(pp.x - 34, pp.y + 16, 68, 60);
-    ctx.fillStyle = 'rgba(255,255,255,0.18)';
-    ctx.fillRect(pp.x - 34, pp.y + 16, 68, 8);
-    // амулет
-    const bob = Math.sin(time * 2 + i) * 5;
-    ctx.fillStyle = t.color;
-    ctx.beginPath();
-    ctx.arc(pp.x, pp.y - 24 + bob, 20, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.55)';
-    ctx.beginPath(); ctx.ellipse(pp.x - 7, pp.y - 31 + bob, 6, 9, -0.5, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.7)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(pp.x, pp.y - 24 + bob, 20, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = '#fff';
-    ctx.font = 'bold 13px sans-serif';
-    ctx.fillText(t.name, pp.x, pp.y + 100);
-    ctx.font = '12px sans-serif';
-    ctx.fillStyle = afford ? '#7ee87e' : '#ff8a8a';
-    ctx.fillText(fmt(price) + ' мёда', pp.x, pp.y + 116);
-    ctx.font = '11px sans-serif';
-    ctx.fillStyle = '#cdd6ff';
-    ctx.fillText(t.stats + ' стата · +' + t.min + '…' + t.max + '%', pp.x, pp.y + 130);
-    if (near) {
-      ctx.fillStyle = '#ffd94d';
-      ctx.font = 'bold 12px sans-serif';
-      ctx.fillText('E — получить', pp.x, pp.y - 56 + bob);
-    }
-  });
-
-  // портал возврата
-  const nearExit = Math.hypot(spacePlayer.x - 480, spacePlayer.y - 545) < 75;
-  ctx.strokeStyle = nearExit ? '#ffd94d' : '#8fb0ff';
-  ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.ellipse(480, 545, 60, 22, 0, 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeStyle = 'rgba(143,176,255,0.4)';
-  ctx.beginPath(); ctx.ellipse(480, 545, 44, 15 + Math.sin(time * 3) * 3, 0, 0, Math.PI * 2); ctx.stroke();
-  ctx.fillStyle = '#fff';
-  ctx.font = 'bold 12px sans-serif';
-  ctx.fillText('ВЕРНУТЬСЯ НА ЗЕМЛЮ (E)', 480, 585);
-
-  // астронавт (игрок)
-  const bob2 = Math.sin(player.anim) * 2;
-  drawShadow(spacePlayer.x, spacePlayer.y + 14, 12, 5, 0.3);
-  ctx.save();
-  ctx.translate(spacePlayer.x, spacePlayer.y + bob2);
-  ctx.fillStyle = '#e8ecf4';
-  ctx.beginPath(); ctx.arc(0, -6, 13, 0, Math.PI * 2); ctx.fill();
-  ctx.fillRect(-10, 4, 20, 12);
-  ctx.fillStyle = '#22304a';
-  ctx.beginPath(); ctx.ellipse(player.dir * 4, -8, 7, 5, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#c9d2e2';
-  ctx.fillRect(-16, -4, 5, 12);
-  ctx.fillRect(11, -4, 5, 12);
-  ctx.restore();
-
-  // HUD: мёд и пыльца
-  const bag = getBag();
-  ctx.fillStyle = 'rgba(0,0,0,0.55)';
-  ctx.fillRect(8, 8, 260, 50);
-  ctx.fillStyle = '#ffcf4d';
-  ctx.font = 'bold 14px sans-serif';
+  ctx.fillText(AMULET_KINDS[spaceMode].spaceName + ' — выбери амулет (E)', W / 2, 42);
   ctx.textAlign = 'left';
-  ctx.fillText('Мёд: ' + fmt(state.honey), 16, 30);
-  ctx.fillStyle = '#fff';
-  ctx.font = '12px sans-serif';
   ctx.fillText('Пыльца: ' + fmt(state.pollen) + ' / ' + fmt(bag.cap), 16, 48);
 }
 
 function render() {
-  const W = 960, H = 600;
+  const W = viewW, H = viewH;
+  if (canvasEl && canvasEl.width > 0) {
+    const k = canvasEl.width / W;
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+  }
   if (spaceMode) { drawSpace(); return; }
   ctx.fillStyle = '#6da24f';
   ctx.fillRect(0, 0, W, H);
@@ -1042,11 +990,11 @@ function render() {
   ctx.restore();
 
   // виньетка
-  const vg = ctx.createRadialGradient(480, 300, 260, 480, 300, 560);
+  const vg = ctx.createRadialGradient(W / 2, H / 2, 260, W / 2, H / 2, 560);
   vg.addColorStop(0, 'rgba(0,0,0,0)');
   vg.addColorStop(1, 'rgba(10,20,10,0.24)');
   ctx.fillStyle = vg;
-  ctx.fillRect(0, 0, 960, 600);
+  ctx.fillRect(0, 0, W, H);
 
   // ---- HUD ----
   const bag = getBag();
