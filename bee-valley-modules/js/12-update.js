@@ -3,6 +3,14 @@
 function update(dt) {
   time += dt;
 
+  // проверка квестов по таймеру (не только по нажатию клавиш — иначе на телефоне не сдаётся)
+  questCheckTimer -= dt;
+  if (questCheckTimer <= 0) {
+    questCheckTimer = 0.5;
+    checkQuests();
+    checkPolarQuests();
+  }
+
   // игрок
   let ix = 0, iy = 0;
   if (keys['w'] || keys['arrowup']) iy -= 1;
