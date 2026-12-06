@@ -197,6 +197,16 @@ const ZONES = [
 // пруд между стартовыми полями и бамбуковой рощей
 const POND = { x: 1600, y: 235, rx: 78, ry: 52 };
 
+// Полярный медведь — НПС у пруда, даёт повторяемые квесты на постоянную Полярную мощь
+const POLAR_BEAR = { x: 1770, y: 370 };
+const POLAR_POWER_MAX = 10;
+const POLAR_TYPES = [
+  { key: 'pollenTotal', base: 8000, name: 'Собрать пыльцы',          rewardBase: 15000 },
+  { key: 'pollenRed',   base: 4000, name: 'Собрать красной пыльцы',  rewardBase: 20000 },
+  { key: 'pollenBlue',  base: 4000, name: 'Собрать синей пыльцы',   rewardBase: 20000 },
+  { key: 'mobsSlain',   base: 8,    name: 'Победить мобов',         rewardBase: 25000 },
+];
+
 // грунтовые дорожки: улей → зоны → поля (рисуются под объектами)
 const PATHS = [
   [[210, 300], [470, 300], [470, 90], [2900, 90]],
@@ -249,7 +259,7 @@ function newBee(defId, gifted) {
     gifted: !!gifted,
     x: HIVE.x, y: HIVE.y,
     vx: 0, vy: 0,
-    energy: def.energy,
+    energy: beeMaxEnergy(def),
     state: 'idle',
     target: null,
     gatherTimer: 0,
@@ -277,7 +287,16 @@ function newState() {
     buffs: {},
     cdTimer: 0,
     spawnedBees: false,
+    hiveSlots: 25,
+    polarPower: 0,
+    polarQuestsDone: 0,
+    polarQuest: null,
   };
+}
+
+// максимум энергии пчелы с учётом постоянной Полярной мощи (+3% за уровень)
+function beeMaxEnergy(def) {
+  return Math.round(def.energy * (1 + 0.03 * (state.polarPower || 0)));
 }
 
 function beeGather(bee) {
@@ -749,7 +768,8 @@ function updateBee(bee, dt) {
     if (!pf) {
       // игрок вне поля — пчёлы следуют за ним роящимся облаком
       bee.target = null;
-      bee.energy = Math.min(def.energy, bee.energy + def.energy * dt / 12);
+      const emax = beeMaxEnergy(def);
+      bee.energy = Math.min(emax, bee.energy + emax * dt / 12);
       const ang = bee.wobble + time * 0.6;
       const tx = player.x + Math.cos(ang) * 64;
       const ty = player.y + Math.sin(ang) * 46 - 20;
@@ -838,8 +858,9 @@ function updateBee(bee, dt) {
       bee.x += (dx / d) * speed * 1.4 * dt;
       bee.y += (dy / d) * speed * 1.4 * dt;
     } else {
-      bee.energy = Math.min(def.energy, bee.energy + def.energy * dt / 1.5);
-      if (bee.energy >= def.energy) { bee.state = 'gather'; bee.target = null; }
+      const emax = beeMaxEnergy(def);
+      bee.energy = Math.min(emax, bee.energy + emax * dt / 1.5);
+      if (bee.energy >= emax) { bee.state = 'gather'; bee.target = null; }
     }
   }
 }
@@ -1377,6 +1398,16 @@ function update(dt) {
   }
   */
 
+  // Полярный медведь — разговор по E
+  const dBear = Math.hypot(player.x - POLAR_BEAR.x, player.y - POLAR_BEAR.y);
+  if (dBear < 90 && keys['e']) {
+    togglePanel('quests-panel');
+    msg('Полярный медведь: ' + (state.polarQuest
+      ? '«' + state.polarQuest.name + '» — ' + fmt(Math.min(state.stats[state.polarQuest.key] || 0, state.polarQuest.need)) + '/' + fmt(state.polarQuest.need)
+      : 'Полярная мощь максимальна. Спасибо, друг!'));
+    keys['e'] = false;
+  }
+
   // пчёлы
   for (const bee of state.bees) updateBee(bee, dt);
 
@@ -1488,6 +1519,10 @@ function snapshotData() {
     // [IC] ic: state.ic,
     quest: state.quest,
     stats: state.stats,
+    hiveSlots: state.hiveSlots,
+    polarPower: state.polarPower,
+    polarQuestsDone: state.polarQuestsDone,
+    polarQuest: state.polarQuest,
   };
 }
 
@@ -1498,7 +1533,7 @@ function describeSave(s) {
   const totalFields = FIELDS.length;
   const d = new Date(s.meta && s.meta.savedAt ? s.meta.savedAt : Date.now());
   const dd = String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-  return 'Мёд: ' + fmt(s.honey || 0) + ' · Пчёл: ' + bees.length + (gifted ? ' (' + gifted + '\u2605)' : '') + ' · Поля: ' + fields + '/' + totalFields + ' · ' + dd;
+  return 'Мёд: ' + fmt(s.honey || 0) + ' · Пчёл: ' + bees.length + (gifted ? ' (' + gifted + '\u2605)' : '') + ' · Поля: ' + fields + '/' + totalFields + ' · Улей: ' + (s.hiveSlots || 25) + '/50' + ((s.polarPower || 0) > 0 ? ' · Поляр. мощь +' + (s.polarPower * 3) + '%' : '') + ' · ' + dd;
 }
 
 function readSlot(n) {
@@ -1531,6 +1566,7 @@ function loadSlot(n) {
   const fresh = newState();
   state = Object.assign(fresh, s);
   state.stats = Object.assign(fresh.stats, s.stats || {});
+  if (!state.polarQuest && (state.polarPower || 0) < POLAR_POWER_MAX) newPolarQuest();
   state.buffs = {};
   state.bees = (s.bees || []).map(b => newBee(b.id, b.gifted));
   initFlowers();
@@ -1599,7 +1635,7 @@ function rollBeeFromEgg(eggId) {
 
 function hatchEgg(eggId, free) {
   const egg = EGGS.find(e => e.id === eggId);
-  if (state.bees.length >= 25) { msg('В улье нет места! (макс. 25 пчёл)'); return false; }
+  if (state.bees.length >= (state.hiveSlots || 25)) { msg('В улье нет места! Купите слот в магазине (сейчас ' + state.bees.length + '/' + (state.hiveSlots || 25) + ')'); return false; }
   if (!free) {
     if (state.honey < egg.price) { msg('Не хватает мёда!'); return false; }
     state.honey -= egg.price;
@@ -1643,6 +1679,25 @@ function buyField(fieldId) {
   renderShop();
 }
 
+// ---------------- Слоты улья (26–50) ----------------
+const HIVE_SLOT_MAX = 50;
+// цена слота n: 200 000 за 26-й и рост ×1,85 за каждый следующий (50-й ≈ 500 млрд мёда)
+function HIVE_SLOT_COST(n) { return Math.round(200000 * Math.pow(1.85, n - 26)); }
+
+function buyHiveSlot() {
+  const cur = state.hiveSlots || 25;
+  if (cur >= HIVE_SLOT_MAX) { msg('Улей уже расширен до максимума (50 слотов)!'); return false; }
+  const cost = HIVE_SLOT_COST(cur + 1);
+  if (state.honey < cost) { msg('Не хватает мёда на слот улья №' + (cur + 1) + ' (нужно ' + fmt(cost) + ')!'); return false; }
+  state.honey -= cost;
+  state.hiveSlots = cur + 1;
+  msg('Улей расширен: слот №' + state.hiveSlots + ' из 50!');
+  spawnParticles(HIVE.x, HIVE.y, '#ffcf4d', 14);
+  saveGame();
+  renderShop();
+  return true;
+}
+
 // ---------------- Квесты ----------------
 function questProgress(q) {
   const out = [];
@@ -1667,6 +1722,35 @@ function checkQuests() {
     saveGame();
     renderQuests();
   }
+}
+
+// ---------------- Квесты Полярного медведя (повторяемые) ----------------
+function polarPowerBonus() { return 0.03 * (state.polarPower || 0); }
+
+function newPolarQuest() {
+  if ((state.polarPower || 0) >= POLAR_POWER_MAX) { state.polarQuest = null; return; }
+  const t = POLAR_TYPES[(state.polarQuestsDone || 0) % POLAR_TYPES.length];
+  const mult = Math.pow(1.55, state.polarQuestsDone || 0);
+  state.polarQuest = {
+    key: t.key,
+    name: t.name,
+    need: Math.ceil(t.base * mult),
+    reward: Math.round(t.rewardBase * mult),
+  };
+}
+
+function checkPolarQuests() {
+  const q = state.polarQuest;
+  if (!q) return;
+  if ((state.stats[q.key] || 0) < q.need) return;
+  addHoney(q.reward);
+  state.polarQuestsDone = (state.polarQuestsDone || 0) + 1;
+  state.polarPower = Math.min(POLAR_POWER_MAX, (state.polarPower || 0) + 1);
+  msg('Полярный медведь: задание выполнено! Полярная мощь +' + (state.polarPower * 3) + '% к энергии пчёл (навсегда), +' + fmt(q.reward) + ' мёда');
+  spawnParticles(POLAR_BEAR.x, POLAR_BEAR.y - 30, '#cfe6ff', 16);
+  newPolarQuest();
+  saveGame();
+  renderQuests();
 }
 
 // ---------------- Графика: тени, трава, декорации ----------------
@@ -1737,6 +1821,7 @@ function initDecor() {
     if (x > HIVE.x - 130 && x < HIVE.x + 130 && y > HIVE.y - 130 && y < HIVE.y + 130) bad = true;
     if (nearPath(x, y, 26)) bad = true;
     if (Math.hypot(x - POND.x, y - POND.y) < POND.rx + 30) bad = true;
+    if (Math.hypot(x - POLAR_BEAR.x, y - POLAR_BEAR.y) < 70) bad = true;
     if (bad) continue;
     const z = zoneAt(x, y);
     const zid = z ? z.id : 'grass';
@@ -2068,6 +2153,41 @@ function render() {
   ctx.font = 'bold 11px sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('УЛЕЙ (E)', HIVE.x, HIVE.y + 60);
+
+  // Полярный медведь
+  {
+    const b = POLAR_BEAR;
+    const bob = Math.sin(time * 1.6) * 2;
+    drawShadow(b.x, b.y + 22, 26, 8, 0.25);
+    ctx.save();
+    ctx.translate(b.x, b.y + bob);
+    ctx.fillStyle = '#f0f4f8';
+    ctx.beginPath(); ctx.ellipse(0, 0, 24, 17, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, -23, 14, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(-10, -34, 5, 0, Math.PI * 2); ctx.arc(10, -34, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#dce6ee';
+    ctx.beginPath(); ctx.ellipse(0, -18, 7, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#2a2f38';
+    ctx.beginPath(); ctx.arc(0, -20, 2.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(-5, -26, 1.8, 0, Math.PI * 2); ctx.arc(5, -26, 1.8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#e2e9f0';
+    ctx.fillRect(-18, 12, 10, 10);
+    ctx.fillRect(8, 12, 10, 10);
+    ctx.restore();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('ПОЛЯРНЫЙ МЕДВЕДЬ (E)', b.x, b.y + 42);
+    if (state.polarQuest) {
+      const q = state.polarQuest;
+      const txt = q.name + ': ' + fmt(Math.min(state.stats[q.key] || 0, q.need)) + '/' + fmt(q.need);
+      const w = ctx.measureText(txt).width + 14;
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.fillRect(b.x - w / 2, b.y - 60, w, 18);
+      ctx.fillStyle = '#cfe6ff';
+      ctx.fillText(txt, b.x, b.y - 47);
+    }
+  }
 
   /* [IC] отрисовка конвертеров временно отключена
   // мгновенные конвертеры
@@ -2470,8 +2590,9 @@ function render() {
 
   // ---- HUD ----
   const bag = getBag();
+  const slotsHud = state.hiveSlots || 25;
   ctx.fillStyle = 'rgba(0,0,0,0.55)';
-  ctx.fillRect(8, 8, 330, 104);
+  ctx.fillRect(8, 8, 330, slotsHud > 25 || state.polarPower > 0 ? 126 : 104);
   ctx.fillStyle = '#ffcf4d';
   ctx.font = 'bold 16px sans-serif';
   ctx.textAlign = 'left';
@@ -2479,13 +2600,19 @@ function render() {
   ctx.fillStyle = '#fff';
   ctx.font = '13px sans-serif';
   ctx.fillText('Пыльца: ' + fmt(state.pollen) + ' / ' + fmt(bag.cap), 16, 50);
-  ctx.fillText('Пчёл: ' + state.bees.length + '/25  Инструмент: ' + getTool().name, 16, 68);
+  ctx.fillText('Пчёл: ' + state.bees.length + '/' + slotsHud + '  Инструмент: ' + getTool().name, 16, 68);
   const pfHud = playerField();
   ctx.fillText('Поле: ' + (pfHud ? pfHud.name : 'вне поля'), 16, 86);
   const q = QUESTS[state.quest];
   if (q) {
     ctx.fillStyle = '#a8e6a1';
     ctx.fillText('Квест «' + q.name + '»: ' + questProgress(q).map(p => fmt(p.have) + '/' + fmt(p.need)).join(', '), 16, 104);
+  }
+  if (state.polarPower > 0 || state.polarQuest) {
+    ctx.fillStyle = '#cfe6ff';
+    ctx.fillText(state.polarQuest
+      ? 'Полярный медведь: ' + state.polarQuest.name + ' ' + fmt(Math.min(state.stats[state.polarQuest.key] || 0, state.polarQuest.need)) + '/' + fmt(state.polarQuest.need)
+      : 'Полярная мощь: +' + (state.polarPower * 3) + '% энергии пчёл (макс)', 16, 122);
   }
 
   // бафы
@@ -2576,7 +2703,15 @@ function renderShop() {
       html += shopRow(s.name, s.count + ' шт. одновременно, радиус ' + s.radius + ', +' + Math.round(s.power * 100) + '% цветка каждые ' + s.rate + 'с', s.price, owned, 'buySprinkler(\'' + s.id + '\')');
     }
   } else if (tab === 'bees') {
-    html += '<h3>Улей (' + state.bees.length + '/25)</h3>';
+    const slots = state.hiveSlots || 25;
+    html += '<h3>Улей (' + state.bees.length + '/' + slots + ')</h3>';
+    if (slots < HIVE_SLOT_MAX) {
+      const cost = HIVE_SLOT_COST(slots + 1);
+      html += '<div class="shop-row"><div><b>Слот улья №' + (slots + 1) + '</b><div class="muted">Расширение улья до ' + (slots + 1) + ' пчёл. Цена сильно растёт с каждым слотом!</div></div>' +
+        '<div><button onclick="buyHiveSlot()">' + fmt(cost) + ' мёда</button></div></div>';
+    } else {
+      html += '<div class="muted">Улей расширен до максимума — 50 слотов!</div>';
+    }
     // [IC] html += '<div class="muted">Мгновенная конвертация: ' + Math.round(icPercent() * 100) + '% собранной пыльцы сразу в мёд</div>';
     html += '<div class="muted">Мёд за пыльцу: ' + Math.round(honeyPerPollen() * 100) + '% · Мгновенно: красная ' + Math.round(icRed() * 100) + '%, синяя ' + Math.round(icBlue() * 100) + '%</div>';
     const byRarity = {};
@@ -2673,6 +2808,19 @@ function renderQuests() {
       html += '<div class="quest active"><b>' + q.name + '</b>' + prog + '<div class="muted">Награда: ' + rw.join(', ') + '</div></div>';
     }
   });
+  html += '<h3>Полярный медведь</h3>';
+  html += '<div class="muted">НПС у пруда (E рядом с ним). Квесты повторяемые, требования растут с каждым выполнением.</div>';
+  if (state.polarQuest) {
+    const pq = state.polarQuest;
+    const pprog = '<div>' + fmt(Math.min(state.stats[pq.key] || 0, pq.need)) + ' / ' + fmt(pq.need) + '</div>';
+    html += '<div class="quest active"><b>' + pq.name + ' (повторяемый №' + ((state.polarQuestsDone || 0) + 1) + ')</b>' + pprog +
+      '<div class="muted">Награда: ' + fmt(pq.reward) + ' мёда + Полярная мощь +3% энергии пчёл (навсегда)</div></div>';
+  } else if ((state.polarPower || 0) > 0) {
+    html += '<div class="quest done"><b>✓ Все задания Полярного медведя выполнены</b></div>';
+  } else {
+    html += '<div class="muted">Найдите Полярного медведя у пруда и поговорите (E)</div>';
+  }
+  html += '<div class="muted">Полярная мощь: +' + ((state.polarPower || 0) * 3) + '% к энергии пчёл (постоянный бафф)</div>';
   panel.innerHTML = html;
 }
 
@@ -2751,6 +2899,7 @@ function initInput(canvas) {
     if (k === 'escape') closePanels();
     if (k === 'n' && e.shiftKey) resetSave();
     checkQuests();
+    checkPolarQuests();
   });
   window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
   canvas.addEventListener('mousedown', (e) => {
@@ -2775,6 +2924,7 @@ function init() {
   try { activeSlot = parseInt(localStorage.getItem('beeValleyActiveSlot') || '1', 10) || 1; } catch (e) {}
   if (activeSlot < 1 || activeSlot > SLOT_COUNT) activeSlot = 1;
   loadSlot(activeSlot);
+  if (!state.polarQuest && (state.polarPower || 0) < POLAR_POWER_MAX) newPolarQuest();
   initFlowers();
   initMobs();
   makeGrassPattern();
@@ -2804,6 +2954,7 @@ function init() {
 
   msg('Добро пожаловать в Bee Valley! Собирайте пыльцу (Пробел), несите в улей (E)');
   checkQuests();
+  checkPolarQuests();
 
   let last = performance.now();
   function loop(now) {
@@ -2837,6 +2988,7 @@ if (typeof module !== 'undefined' && module.exports) {
     getFuzzBombs: () => fuzzBombs, getHazes: () => hazes, getTriangles: () => triangles,
     icRed, icBlue, honeyPerPollen,
     saveGame, readSlot, loadSlot, switchSlot, deleteSlot, describeSave, migrateLegacySave, resetSave,
+    HIVE_SLOT_COST, buyHiveSlot, beeMaxEnergy, newPolarQuest, checkPolarQuests, polarPowerBonus,
     getActiveSlot: () => activeSlot, setActiveSlot: (n) => { activeSlot = n; },
     bomb, addPollen, hatchEgg, newBee, initFlowers, initMobs, killMob,
     getState: () => state,
