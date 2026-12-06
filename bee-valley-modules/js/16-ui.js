@@ -1,0 +1,348 @@
+// Bee Valley — UI: панели, магазин, квесты, сейвы, HUD
+// ---------------- UI ----------------
+// меню сравнения амулетов (как в оригинале: статы старого и нового + заменить/оставить)
+function openAmuletCompare(kind, amulet) {
+  if (pendingAmulet) { msg('Сначала решите судьбу предыдущего амулета!'); return false; }
+  pendingAmulet = { kind, amulet };
+  renderAmuletCompare();
+  return true;
+}
+
+function renderAmuletCompare() {
+  if (typeof document === 'undefined' || !pendingAmulet) return;
+  const panel = document.getElementById('amulet-body');
+  if (!panel) return;
+  const { kind, amulet } = pendingAmulet;
+  const old = state.amulets[kind];
+  const isNewBeetle = kind === 'beetle';
+  const newColor = isNewBeetle ? '#7a3fb0' : AMULET_TIERS.find(t => t.id === amulet.tier).color;
+  const newTitle = isNewBeetle ? 'Новый: Амулет Королевского жука' : 'Новый: ' + amuletName(amulet);
+  let html = '<h3 style="color:' + newColor + '">' + newTitle + '</h3>';
+  html += '<table class="amulet-table"><tr><th>Стат</th><th>Старый</th><th>Новый</th></tr>';
+  const keys = Array.from(new Set([...Object.keys(old ? old.stats : {}), ...Object.keys(amulet.stats)]));
+  for (const k of keys) {
+    const ov = old && old.stats[k] ? '+' + old.stats[k] + '%' : '—';
+    const nv = amulet.stats[k] ? '+' + amulet.stats[k] + '%' : '—';
+    const better = (amulet.stats[k] || 0) > ((old && old.stats[k]) || 0);
+    const worse = (amulet.stats[k] || 0) < ((old && old.stats[k]) || 0);
+    html += '<tr><td>' + AMULET_STATS[k].name + '</td><td>' + ov + '</td><td style="color:' + (better ? '#7ee87e' : worse ? '#ff8a8a' : '#fff') + '">' + nv + '</td></tr>';
+  }
+  if (!old) html += '<tr><td colspan="3" class="muted">Старого амулета этого типа нет</td></tr>';
+  html += '</table>';
+  html += '<div style="margin-top:10px;display:flex;gap:8px">' +
+    '<button onclick="replaceAmulet()">✔ Заменить</button>' +
+    '<button class="alt" onclick="keepAmulet()">✖ Оставить старый</button></div>';
+  if (kind === 'beetle') html += '<div class="muted" style="margin-top:6px">Амулет жука: шанс выпадения 1/7, качество растёт с каждой победой (сейчас ' + (state.beetleKills || 0) + ')</div>';
+  panel.innerHTML = html;
+  const wrap = document.getElementById('amulet-panel');
+  if (wrap && wrap.dataset.hidden === '1') {
+    wrap.dataset.hidden = '0';
+    wrap.style.display = 'block';
+  }
+}
+
+function replaceAmulet() {
+  if (!pendingAmulet) return;
+  state.amulets[pendingAmulet.kind] = pendingAmulet.amulet;
+  msg('Надет ' + amuletName(pendingAmulet.amulet) + '!');
+  pendingAmulet = null;
+  if (typeof document !== 'undefined') closePanels();
+  saveGame();
+  renderShop();
+}
+
+function keepAmulet() {
+  if (!pendingAmulet) return;
+  msg('Старый амулет оставлен, новый выброшен');
+  pendingAmulet = null;
+  if (typeof document !== 'undefined') closePanels();
+}
+
+function renderShop() {
+  if (typeof document === 'undefined') return;
+  const panel = document.getElementById('shop-body');
+  if (!panel || panel.dataset.hidden === '1') return;
+  const tab = panel.dataset.tab || 'tools';
+  let html = '';
+
+  if (tab === 'tools') {
+    html += '<h3>Инструменты</h3>';
+    for (const t of TOOLS) {
+      const owned = TOOLS.findIndex(x => x.id === t.id) <= TOOLS.findIndex(x => x.id === state.tool);
+      html += shopRow(t.name, t.rate + ' пыльцы/удар', t.price, owned, 'buyTool(\'' + t.id + '\')');
+    }
+    html += '<h3>Сумки</h3>';
+    for (const b of BAGS) {
+      const owned = BAGS.findIndex(x => x.id === b.id) <= BAGS.findIndex(x => x.id === state.bag);
+      html += shopRow(b.name, 'вместимость ' + fmt(b.cap), b.price, owned, 'buyBag(\'' + b.id + '\')');
+    }
+  } else if (tab === 'gear') {
+    html += '<h3>Обувь</h3>';
+    for (const b of BOOTS) {
+      const owned = BOOTS.findIndex(x => x.id === b.id) <= BOOTS.findIndex(x => x.id === state.boots);
+      html += shopRow(b.name, 'скорость +' + Math.round((b.speed - 1) * 100) + '%', b.price, owned, 'buyBoots(\'' + b.id + '\')');
+    }
+    html += '<h3>Шляпы (кулдаун способностей)</h3>';
+    for (const h of HATS) {
+      const owned = HATS.findIndex(x => x.id === h.id) <= HATS.findIndex(x => x.id === state.hat);
+      html += shopRow(h.name, '-' + Math.round((1 - h.cdr) * 100) + '% кулдаун', h.price, owned, 'buyHat(\'' + h.id + '\')');
+    }
+    html += '<h3>Амулеты (по одному каждого типа, как в оригинале)</h3>';
+    for (const kind of Object.keys(AMULET_KINDS)) {
+      const a = state.amulets[kind];
+      if (a) {
+        html += '<div class="shop-row"><div><b style="color:' + (kind === 'beetle' ? '#7a3fb0' : AMULET_TIERS.find(t => t.id === a.tier).color) + '">' + amuletName(a) + '</b><div class="muted">' + amuletStatsText(a) + '</div></div></div>';
+      } else {
+        html += '<div class="shop-row"><div><b>' + AMULET_KINDS[kind].name + '</b><div class="muted">не надет' + (kind === 'beetle' ? ' — шанс 1/7 с Королевского жука' : ' — купите в космосе (Лунный генератор / Звёздный алтарь)') + '</div></div></div>';
+      }
+    }
+  } else if (tab === 'eggs') {
+    html += '<h3>Яйца</h3>';
+    for (const e of EGGS) {
+      const odds = Object.keys(e.odds).map(r => RARITIES[r].name.split(' ')[0].toLowerCase() + ' ' + Math.round(e.odds[r] * 100) + '%').join(', ');
+      html += '<div class="shop-row"><div><b>' + e.name + '</b><div class="muted">' + odds + '</div></div>' +
+        '<div><button onclick="hatchEgg(\'' + e.id + '\',false)">' + fmt(e.price) + ' мёда</button>' +
+        (state.eggs[e.id] ? ' <button class="alt" onclick="hatchEgg(\'' + e.id + '\',true)">Открыть (' + state.eggs[e.id] + ')</button>' : '') +
+        '</div></div>';
+    }
+    html += '<h3>Поля</h3>';
+    for (const f of FIELDS) {
+      if (state.fields[f.id]) {
+        html += '<div class="shop-row"><div><b>' + f.name + '</b> <span class="muted">открыто</span></div></div>';
+      } else {
+        html += '<div class="shop-row"><div><b>' + f.name + '</b><div class="muted">до ' + fmt(f.pollenMax) + ' пыльцы на цветке</div></div>' +
+          '<div><button onclick="buyField(\'' + f.id + '\')">' + fmt(f.cost) + ' мёда</button></div></div>';
+      }
+    }
+  } else if (tab === 'sprinklers') {
+    html += '<h3>Поливалки</h3>';
+    html += '<div class="muted">Клавиша P — поставить поливалку там, где стоите (в поле). Повторное P рядом с поливалкой — поднять её. Поливалка периодически «пшикает» и восстанавливает цветы в радиусе. Пузыри от Пузырчатой пчелы и Головастика при лопании тоже восстанавливают цветы вокруг.</div>';
+    for (const s of SPRINKLERS) {
+      const owned = state.sprinkler !== 'none' && SPRINKLERS.findIndex(x => x.id === s.id) <= SPRINKLERS.findIndex(x => x.id === state.sprinkler);
+      html += shopRow(s.name, s.count + ' шт. одновременно, радиус ' + s.radius + ', +' + Math.round(s.power * 100) + '% цветка каждые ' + s.rate + 'с', s.price, owned, 'buySprinkler(\'' + s.id + '\')');
+    }
+  } else if (tab === 'bees') {
+    const slots = state.hiveSlots || 25;
+    html += '<h3>Улей (' + state.bees.length + '/' + slots + ')</h3>';
+    if (slots < HIVE_SLOT_MAX) {
+      const cost = HIVE_SLOT_COST(slots + 1);
+      html += '<div class="shop-row"><div><b>Слот улья №' + (slots + 1) + '</b><div class="muted">Расширение улья до ' + (slots + 1) + ' пчёл. Цена сильно растёт с каждым слотом!</div></div>' +
+        '<div><button onclick="buyHiveSlot()">' + fmt(cost) + ' мёда</button></div></div>';
+    } else {
+      html += '<div class="muted">Улей расширен до максимума — 50 слотов!</div>';
+    }
+    // [IC] html += '<div class="muted">Мгновенная конвертация: ' + Math.round(icPercent() * 100) + '% собранной пыльцы сразу в мёд</div>';
+    html += '<div class="muted">Мёд за пыльцу: ' + Math.round(honeyPerPollen() * 100) + '% · Мгновенно: красная ' + Math.round(icRed() * 100) + '%, синяя ' + Math.round(icBlue() * 100) + '%</div>';
+    const byRarity = {};
+    for (const bee of state.bees) {
+      const def = BEES[bee.id];
+      byRarity[def.rarity] = byRarity[def.rarity] || [];
+      byRarity[def.rarity].push(bee);
+    }
+    for (const r of ['mythic', 'legendary', 'epic', 'rare', 'common']) {
+      if (!byRarity[r]) continue;
+      html += '<h4 style="color:' + RARITIES[r].hue + '">' + RARITIES[r].name + '</h4>';
+      byRarity[r].forEach((bee) => {
+        const gi = state.bees.indexOf(bee);
+        const def = BEES[bee.id];
+        html += '<div class="shop-row"><div><b>' + def.name + (bee.gifted ? ' ★' : '') + '</b>' +
+          '<div class="muted">' + def.ability.label + ' (кд ' + Math.round(beeCd(bee)) + 'с), сбор ' + beeGather(bee).toFixed(1) + '</div></div>' +
+          '<div><button class="alt" onclick="releaseBee(' + gi + ')">Отпустить</button></div></div>';
+      });
+    }
+  }
+  panel.innerHTML = html;
+}
+
+function shopRow(name, desc, price, owned, onclick) {
+  return '<div class="shop-row"><div><b>' + name + '</b><div class="muted">' + desc + '</div></div>' +
+    '<div>' + (owned ? '<span class="owned">куплено</span>' : '<button onclick="' + onclick + '">' + fmt(price) + ' мёда</button>') + '</div></div>';
+}
+
+function buyTool(id) {
+  const t = TOOLS.find(x => x.id === id);
+  if (state.honey < t.price) { msg('Не хватает мёда!'); return; }
+  state.honey -= t.price;
+  state.tool = id;
+  msg('Куплено: ' + t.name);
+  saveGame();
+  renderShop();
+}
+
+function buyBag(id) {
+  const b = BAGS.find(x => x.id === id);
+  if (state.honey < b.price) { msg('Не хватает мёда!'); return; }
+  state.honey -= b.price;
+  state.bag = id;
+  msg('Куплено: ' + b.name);
+  saveGame();
+  renderShop();
+}
+
+function buyBoots(id) {
+  const b = BOOTS.find(x => x.id === id);
+  if (state.honey < b.price) { msg('Не хватает мёда!'); return; }
+  state.honey -= b.price;
+  state.boots = id;
+  msg('Куплено: ' + b.name);
+  saveGame();
+  renderShop();
+}
+
+function buyHat(id) {
+  const h = HATS.find(x => x.id === id);
+  if (state.honey < h.price) { msg('Не хватает мёда!'); return; }
+  state.honey -= h.price;
+  state.hat = id;
+  msg('Куплено: ' + h.name);
+  saveGame();
+  renderShop();
+}
+
+function buySprinkler(id) {
+  const s = SPRINKLERS.find(x => x.id === id);
+  if (state.honey < s.price) { msg('Не хватает мёда!'); return; }
+  state.honey -= s.price;
+  state.sprinkler = id;
+  msg('Куплено: ' + s.name + ' — клавиша P, чтобы поставить');
+  saveGame();
+  renderShop();
+}
+
+function renderQuests() {
+  if (typeof document === 'undefined') return;
+  const panel = document.getElementById('quests-body');
+  if (!panel || panel.dataset.hidden === '1') return;
+  let html = '<h3>Квесты Чёрного Медведя</h3>';
+  QUESTS.forEach((q, i) => {
+    const done = i < state.quest;
+    const active = i === state.quest;
+    if (done) {
+      html += '<div class="quest done"><b>✓ ' + q.name + '</b></div>';
+    } else if (active) {
+      const prog = questProgress(q).map(p => '<div>' + fmt(p.have) + ' / ' + fmt(p.need) + '</div>').join('');
+      const rw = [];
+      if (q.reward.honey) rw.push(fmt(q.reward.honey) + ' мёда');
+      if (q.reward.egg) rw.push(EGGS.find(e => e.id === q.reward.egg).name);
+      html += '<div class="quest active"><b>' + q.name + '</b>' + prog + '<div class="muted">Награда: ' + rw.join(', ') + '</div></div>';
+    }
+  });
+  html += '<h3>Полярный медведь</h3>';
+  html += '<div class="muted">НПС у пруда (E рядом с ним). Квесты повторяемые, требования растут с каждым выполнением.</div>';
+  if (state.polarQuest) {
+    const pq = state.polarQuest;
+    const pprog = '<div>' + fmt(Math.min(state.stats[pq.key] || 0, pq.need)) + ' / ' + fmt(pq.need) + '</div>';
+    html += '<div class="quest active"><b>' + pq.name + ' (повторяемый №' + ((state.polarQuestsDone || 0) + 1) + ')</b>' + pprog +
+      '<div class="muted">Награда: ' + fmt(pq.reward) + ' мёда + Полярная мощь +5% энергии пчёл (навсегда)</div></div>';
+  } else {
+    html += '<div class="muted">Найдите Полярного медведя у пруда и поговорите (E)</div>';
+  }
+  html += '<div class="muted">Полярная мощь: +' + ((state.polarPower || 0) * 5) + '% к энергии пчёл (постоянный бафф, задания бесконечны)</div>';
+  panel.innerHTML = html;
+}
+
+function togglePanel(id, tab) {
+  const panel = document.getElementById(id);
+  const wasHidden = panel.dataset.hidden === '1';
+  closePanels();
+  if (wasHidden) {
+    panel.dataset.hidden = '0';
+    panel.style.display = 'block';
+    if (tab) document.getElementById('shop-body').dataset.tab = tab;
+    renderShop();
+    renderQuests();
+    if (id === 'saves-panel') renderSaves();
+  }
+}
+
+function closePanels() {
+  if (typeof document === 'undefined') return;
+  for (const pid of ['shop-panel', 'quests-panel', 'saves-panel', 'amulet-panel']) {
+    const p = document.getElementById(pid);
+    if (!p) continue;
+    p.dataset.hidden = '1';
+    p.style.display = 'none';
+  }
+}
+
+// ---------------- Панель слотов сохранений ----------------
+// код переноса сейва между устройствами: 'BVS1.' + base64(JSON)
+function exportSaveCode() {
+  const data = snapshotData();
+  data.meta = { savedAt: Date.now(), desc: describeSave(data) };
+  return 'BVS1.' + btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+}
+
+function importSaveCode(code, slot) {
+  try {
+    const s = String(code || '').trim();
+    if (!s.startsWith('BVS1.')) return false;
+    const data = JSON.parse(decodeURIComponent(escape(atob(s.slice(5)))));
+    if (typeof data.honey !== 'number' || !Array.isArray(data.bees)) return false;
+    data.meta = { savedAt: Date.now(), desc: describeSave(data) };
+    localStorage.setItem(slotKey(slot), JSON.stringify(data));
+    return true;
+  } catch (e) { return false; }
+}
+
+function renderSaves() {
+  const body = document.getElementById('saves-body');
+  let html = '<h3>💾 Слоты сохранений</h3>';
+  html += '<div class="muted">Автосохранение каждые 5с идёт в активный слот. Переключение слота сначала сохраняет текущую игру.</div>';
+  for (let i = 1; i <= SLOT_COUNT; i++) {
+    const s = readSlot(i);
+    const active = i === activeSlot;
+    html += '<div class="quest' + (active ? ' active' : '') + '">';
+    html += '<b>Слот ' + i + (active ? ' — активный' : '') + '</b>';
+    if (s) {
+      html += '<div class="muted">' + describeSave(s) + '</div>';
+    } else {
+      html += '<div class="muted">Пустой слот — начните здесь новую игру</div>';
+    }
+    html += '<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">';
+    if (!active) html += '<button data-slot="' + i + '" data-act="play">▶ Играть</button>';
+    html += '<button data-slot="' + i + '" data-act="save">💾 Сохранить сюда</button>';
+    if (s) html += '<button class="alt" data-slot="' + i + '" data-act="delete">🗑 Удалить</button>';
+    html += '</div></div>';
+  }
+  html += '<h3>🔁 Перенос между устройствами</h3>';
+  html += '<div class="muted">Экспорт создаёт код активного слота — скопируйте его и вставьте на другом устройстве, затем нажмите «Импорт» (сейв запишется в активный слот).</div>';
+  html += '<textarea id="save-io" style="width:95%;min-height:64px;margin-top:6px;background:#141a24;color:#dfe7f2;border:1px solid #3a4a61;border-radius:6px;font-size:11px;word-break:break-all" placeholder="Код сейва BVS1..."></textarea>';
+  html += '<div style="margin-top:6px;display:flex;gap:6px">' +
+    '<button data-slot="' + activeSlot + '" data-act="export">📤 Экспорт активного слота</button>' +
+    '<button class="alt" data-slot="' + activeSlot + '" data-act="import">📥 Импорт в активный слот</button></div>';
+  body.innerHTML = html;
+  body.querySelectorAll('button[data-slot]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const n = parseInt(btn.dataset.slot, 10);
+      const act = btn.dataset.act;
+      if (act === 'play') switchSlot(n);
+      else if (act === 'save') {
+        activeSlot = n;
+        saveGame();
+        try { localStorage.setItem('beeValleyActiveSlot', String(n)); } catch (e) {}
+        msg('Игра сохранена в слот ' + n + ' — теперь он активный');
+        renderSaves();
+      } else if (act === 'delete') {
+        if (confirm('Удалить слот ' + n + '?')) { deleteSlot(n); renderSaves(); }
+      } else if (act === 'export') {
+        const ta = document.getElementById('save-io');
+        ta.value = exportSaveCode();
+        ta.focus();
+        ta.select();
+        msg('Код сейва готов — скопируйте его (Ctrl+C)');
+      } else if (act === 'import') {
+        const ta = document.getElementById('save-io');
+        if (importSaveCode(ta.value, activeSlot)) {
+          loadSlot(activeSlot);
+          if (state.bees.length === 0) state.bees.push(newBee('basic', false));
+          msg('Сейв импортирован в слот ' + activeSlot + '!');
+          renderSaves();
+        } else {
+          msg('Неверный код сейва! Ожидается строка вида BVS1...');
+        }
+      }
+    });
+  });
+}
+
