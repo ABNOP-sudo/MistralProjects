@@ -156,25 +156,58 @@ const SPRINKLERS = [
 
 // ---------------- Поля ----------------
 const TILE = 44;
+// размеры полей — пропорции из официальной вики (Sunflower 20×33, Dandelion 36×18,
+// Mushroom 32×23, Blue Flower 43×17, Clover 29×26, Spider 28×26, Strawberry 22×26,
+// Pineapple 33×23, Bamboo 39×18, Rose 31×20, Pine Tree 33×17, Mountain Top 31×23),
+// масштаб подобран под игру; кол/ряд задаёт форму (вытянутые ввысь/вширь как в оригинале)
 const FIELDS = [
-  { id: 'sunflower', name: 'Поле подсолнухов', x: 560, y: 140, cols: 7, rows: 4, cost: 0,       pollenMax: 40,   mix: { white: 0.75, red: 0.25, blue: 0.00 }, hue: '#ffd23f' },
-  { id: 'dandelion', name: 'Поле одуванчиков', x: 560, y: 560, cols: 7, rows: 4, cost: 0,       pollenMax: 55,   mix: { white: 0.90, red: 0.05, blue: 0.05 }, hue: '#ffe98a' },
-  { id: 'mushroom',  name: 'Грибное поле',     x: 560, y: 980, cols: 7, rows: 4, cost: 1500,    pollenMax: 80,   mix: { white: 0.55, red: 0.25, blue: 0.20 }, hue: '#e0a6ff' },
-  { id: 'blueflower',name: 'Поле синих цветов',x: 560, y: 1400, cols: 7, rows: 4, cost: 6000,    pollenMax: 110,  mix: { white: 0.20, red: 0.00, blue: 0.80 }, hue: '#7fb2ff' },
-  { id: 'clover',    name: 'Клеверное поле',   x: 1120, y: 140, cols: 7, rows: 4, cost: 25000,   pollenMax: 160,  mix: { white: 0.40, red: 0.30, blue: 0.30 }, hue: '#9fe8a0' },
-  { id: 'spider',    name: 'Паучье поле',      x: 1120, y: 560, cols: 7, rows: 4, cost: 80000,   pollenMax: 240,  mix: { white: 0.34, red: 0.33, blue: 0.33 }, hue: '#c9c9c9' },
-  { id: 'strawberry',name: 'Земляничное поле', x: 1120, y: 980, cols: 7, rows: 4, cost: 220000,  pollenMax: 340,  mix: { white: 0.10, red: 0.85, blue: 0.05 }, hue: '#ff8a8a' },
-  { id: 'pineapple', name: 'Ананасовая плантация', x: 1120, y: 1400, cols: 7, rows: 4, cost: 550000, pollenMax: 460, mix: { white: 0.45, red: 0.30, blue: 0.25 }, hue: '#ffd97a' },
-  { id: 'bamboo',    name: 'Бамбуковая роща',  x: 1680, y: 140, cols: 7, rows: 4, cost: 1300000, pollenMax: 620,  mix: { white: 0.40, red: 0.30, blue: 0.30 }, hue: '#b6e88a' },
-  { id: 'rose',      name: 'Розовое поле',     x: 1680, y: 560, cols: 7, rows: 4, cost: 3200000, pollenMax: 840,  mix: { white: 0.10, red: 0.85, blue: 0.05 }, hue: '#ff7ab0' },
-  { id: 'pinetree',  name: 'Сосновый лес',     x: 1680, y: 980, cols: 7, rows: 4, cost: 8000000, pollenMax: 1150, mix: { white: 0.15, red: 0.05, blue: 0.80 }, hue: '#7ac48f' },
-  { id: 'mountain',  name: 'Вершина горы',     x: 1680, y: 1400, cols: 7, rows: 4, cost: 20000000,pollenMax: 1500, mix: { white: 0.40, red: 0.20, blue: 0.40 }, hue: '#dfe9f5' },
+  { id: 'sunflower', name: 'Поле подсолнухов', x: 500, y: 140, cols: 6, rows: 10, cost: 0,       pollenMax: 40,   mix: { white: 0.75, red: 0.25, blue: 0.00 }, hue: '#ffd23f' },
+  { id: 'dandelion', name: 'Поле одуванчиков', x: 980, y: 110, cols: 10, rows: 5, cost: 0,      pollenMax: 55,   mix: { white: 0.90, red: 0.05, blue: 0.05 }, hue: '#ffe98a' },
+  { id: 'bamboo',    name: 'Бамбуковая роща',  x: 1850, y: 90, cols: 10, rows: 5, cost: 1300000, pollenMax: 620,  mix: { white: 0.40, red: 0.30, blue: 0.30 }, hue: '#b6e88a' },
+  { id: 'mountain',  name: 'Вершина горы',     x: 2500, y: 120, cols: 8, rows: 6, cost: 20000000,pollenMax: 1500, mix: { white: 0.40, red: 0.20, blue: 0.40 }, hue: '#dfe9f5' },
+  { id: 'clover',    name: 'Клеверное поле',   x: 1050, y: 620, cols: 8, rows: 7, cost: 25000,   pollenMax: 160,  mix: { white: 0.40, red: 0.30, blue: 0.30 }, hue: '#9fe8a0' },
+  { id: 'spider',    name: 'Паучье поле',      x: 1650, y: 560, cols: 8, rows: 7, cost: 80000,   pollenMax: 240,  mix: { white: 0.34, red: 0.33, blue: 0.33 }, hue: '#c9c9c9' },
+  { id: 'rose',      name: 'Розовое поле',     x: 2300, y: 700, cols: 8, rows: 5, cost: 3200000, pollenMax: 840,  mix: { white: 0.10, red: 0.85, blue: 0.05 }, hue: '#ff7ab0' },
+  { id: 'mushroom',  name: 'Грибное поле',     x: 400, y: 1300, cols: 8, rows: 6, cost: 1500,    pollenMax: 80,   mix: { white: 0.55, red: 0.25, blue: 0.20 }, hue: '#e0a6ff' },
+  { id: 'blueflower',name: 'Поле синих цветов',x: 450, y: 1800, cols: 11, rows: 4, cost: 6000,   pollenMax: 110,  mix: { white: 0.20, red: 0.00, blue: 0.80 }, hue: '#7fb2ff' },
+  { id: 'strawberry',name: 'Земляничное поле', x: 1150, y: 1350, cols: 6, rows: 7, cost: 220000, pollenMax: 340,  mix: { white: 0.10, red: 0.85, blue: 0.05 }, hue: '#ff8a8a' },
+  { id: 'pineapple', name: 'Ананасовая плантация', x: 1750, y: 1350, cols: 9, rows: 6, cost: 550000, pollenMax: 460, mix: { white: 0.45, red: 0.30, blue: 0.25 }, hue: '#ffd97a' },
+  { id: 'pinetree',  name: 'Сосновый лес',     x: 2450, y: 1850, cols: 9, rows: 5, cost: 8000000, pollenMax: 1150, mix: { white: 0.15, red: 0.05, blue: 0.80 }, hue: '#7ac48f' },
 ];
 
-const FIELD_W = 7 * TILE + 24;
-const FIELD_H = 4 * TILE + 24;
-const HIVE = { x: 160, y: 620 };
-const WORLD = { w: 2350, h: 1850 };
+function FW(f) { return f.cols * TILE + 24; }
+function FH(f) { return f.rows * TILE + 24; }
+const HIVE = { x: 170, y: 300 };
+const WORLD = { w: 3000, h: 2200 };
+
+// зоны карты — цветные области с разным характером местности (не строгая сетка)
+const ZONES = [
+  { id: 'meadow',    x: 360, y: 60,  w: 1150, h: 580,  tint: '#aede7c', blobs: true },
+  { id: 'grove',     x: 1700, y: 30,  w: 700,  h: 420,  tint: '#c8e08e', blobs: true },
+  { id: 'peak',      x: 2380, y: 60,  w: 580,  h: 480,  tint: '#c3ccd6', blobs: true },
+  { id: 'center',    x: 980, y: 480, w: 1120, h: 560,  tint: '#93c46b', blobs: true },
+  { id: 'garden',    x: 2200, y: 620, w: 560,  h: 420,  tint: '#a9d07c', blobs: true },
+  { id: 'glade',     x: 300, y: 1180, w: 750,  h: 920,  tint: '#c5b3e2', blobs: true },
+  { id: 'hill',      x: 1080, y: 1240, w: 480, h: 560,  tint: '#b2d47e', blobs: true },
+  { id: 'sand',      x: 1680, y: 1240, w: 560, h: 520,  tint: '#ddd3a2', blobs: true },
+  { id: 'forest',    x: 2300, y: 1560, w: 620, h: 560,  tint: '#6fa35c', blobs: true },
+  { id: 'webwood',   x: 1520, y: 460, w: 640,  h: 520,  tint: '#87ab61', blobs: true },
+];
+
+// пруд между стартовыми полями и бамбуковой рощей
+const POND = { x: 1600, y: 235, rx: 78, ry: 52 };
+
+// грунтовые дорожки: улей → зоны → поля (рисуются под объектами)
+const PATHS = [
+  [[210, 300], [470, 300], [470, 90], [2900, 90]],
+  [[210, 340], [210, 900], [330, 1050], [900, 1050], [950, 1000], [950, 480]],
+  [[330, 1050], [330, 1560], [900, 1560], [1150, 1560], [1438, 1600], [1550, 1600]],
+  [[1550, 1600], [1550, 1900], [2400, 1900]],
+  [[2400, 1900], [2400, 1560], [2560, 1420], [2560, 1000], [2560, 620], [2450, 470]],
+  [[950, 480], [1100, 470], [2820, 470]],
+  [[1100, 470], [1100, 620]],
+  [[1900, 470], [1900, 560]],
+];
 
 // ---------------- Мгновенные конвертеры (ВРЕМЕННО ОТКЛЮЧЕНЫ — раскомментируй этот блок и блоки с меткой [IC]) ----------------
 /*
@@ -301,7 +334,7 @@ let fuzzBombs = [];
 let hazes = [];
 let triangles = [];
 
-function fieldCenter(f) { return { x: f.x + FIELD_W / 2, y: f.y + FIELD_H / 2 }; }
+function fieldCenter(f) { return { x: f.x + FW(f) / 2, y: f.y + FH(f) / 2 }; }
 
 function initFlowers() {
   flowers = [];
@@ -356,8 +389,8 @@ function makeMob(kind, f) {
   const k = MOB_KINDS[kind];
   return {
     kind, field: f.id,
-    x: f.x + 20 + Math.random() * (FIELD_W - 40),
-    y: f.y + 20 + Math.random() * (FIELD_H - 40),
+    x: f.x + 20 + Math.random() * (FW(f) - 40),
+    y: f.y + 20 + Math.random() * (FH(f) - 40),
     vx: 0, vy: 0, dir: 1,
     hp: k.hp, max: k.hp, dead: false, respawn: 0,
     wander: Math.random() * Math.PI * 2,
@@ -370,7 +403,7 @@ function makeMob(kind, f) {
 function playerField() {
   for (const f of FIELDS) {
     if (!state.fields[f.id]) continue;
-    if (player.x >= f.x && player.x <= f.x + FIELD_W && player.y >= f.y && player.y <= f.y + FIELD_H) return f;
+    if (player.x >= f.x && player.x <= f.x + FW(f) && player.y >= f.y && player.y <= f.y + FH(f)) return f;
   }
   return null;
 }
@@ -589,10 +622,10 @@ function applyToken(tk) {
     case 'rage': addBuff('rage'); break;
     case 'target_practice': {
       const pf = playerField();
-      const cx = pf ? pf.x + FIELD_W / 2 : player.x;
-      const cy = pf ? pf.y + FIELD_H / 2 : player.y;
-      const rw = pf ? FIELD_W / 2 - 40 : 220;
-      const rh = pf ? FIELD_H / 2 - 30 : 150;
+      const cx = pf ? pf.x + FW(pf) / 2 : player.x;
+      const cy = pf ? pf.y + FH(pf) / 2 : player.y;
+      const rw = pf ? FW(pf) / 2 - 40 : 220;
+      const rh = pf ? FH(pf) / 2 - 30 : 150;
       targets = [];
       for (let i = 0; i < 3; i++) {
         targets.push({ x: cx + (Math.random() * 2 - 1) * rw, y: cy + (Math.random() * 2 - 1) * rh, t: 0, ttl: 12, hit: false, far: false });
@@ -616,8 +649,8 @@ function applyToken(tk) {
       const pf = playerField();
       let mx = tk.x, my = tk.y;
       if (pf) {
-        mx = Math.max(pf.x + 30, Math.min(pf.x + FIELD_W - 30, player.x + (Math.random() * 2 - 1) * 200));
-        my = Math.max(pf.y + 30, Math.min(pf.y + FIELD_H - 30, player.y + (Math.random() * 2 - 1) * 150));
+        mx = Math.max(pf.x + 30, Math.min(pf.x + FW(pf) - 30, player.x + (Math.random() * 2 - 1) * 200));
+        my = Math.max(pf.y + 30, Math.min(pf.y + FH(pf) - 30, player.y + (Math.random() * 2 - 1) * 150));
       }
       marks.push({ kind: tk.type === 'pollen_mark' ? 'pollen' : 'honey', x: mx, y: my, r: plus ? 110 : 80, t: 0, ttl: plus ? 8 : 7 });
       break;
@@ -656,7 +689,7 @@ function applyToken(tk) {
     }
     case 'pollen_haze': {
       const pf = playerField();
-      hazes.push({ x: pf ? pf.x + FIELD_W / 2 : player.x, y: pf ? pf.y + FIELD_H / 2 : player.y, r: 160, t: 0, ttl: 30, tick: 0 });
+      hazes.push({ x: pf ? pf.x + FW(pf) / 2 : player.x, y: pf ? pf.y + FH(pf) / 2 : player.y, r: 160, t: 0, ttl: 30, tick: 0 });
       break;
     }
     case 'triangulate': {
@@ -837,8 +870,8 @@ function updateMob(m, dt) {
   m.x += (dx / d) * k.speed * dt;
   m.y += (dy / d) * k.speed * dt;
   m.dir = dx > 0 ? 1 : -1;
-  m.x = Math.max(f.x + 10, Math.min(f.x + FIELD_W - 10, m.x));
-  m.y = Math.max(f.y + 10, Math.min(f.y + FIELD_H - 10, m.y));
+  m.x = Math.max(f.x + 10, Math.min(f.x + FW(f) - 10, m.x));
+  m.y = Math.max(f.y + 10, Math.min(f.y + FH(f) - 10, m.y));
 }
 
 /* [IC] функция временно отключена
@@ -1257,7 +1290,9 @@ function updateBalloons(dt) {
       // возврат в улей и конвертация
       const dx = HIVE.x - b.x, dy = HIVE.y - 30 - b.y;
       const d = Math.hypot(dx, dy);
-      if (d < 34) {
+      const sp = 240 * dt;
+      if (d <= sp + 34) {
+        // долетели (учитываем размер шага, чтобы не проскочить улей при большом dt)
         const honey = b.pollen * honeyPerPollen() * (b.gold ? 1.5 : 1);
         addHoney(honey);
         spawnParticles(HIVE.x, HIVE.y - 20, b.gold ? '#ffd94d' : '#8ac6ff', 12);
@@ -1265,7 +1300,6 @@ function updateBalloons(dt) {
         balloons.splice(i, 1);
         continue;
       }
-      const sp = 240 * dt;
       b.x += (dx / d) * sp;
       b.y += (dy / d) * sp;
     }
@@ -1670,19 +1704,50 @@ function makeGrassPattern() {
   grassPattern = ctx.createPattern(c, 'repeat');
 }
 
+function nearPath(x, y, margin) {
+  for (const path of PATHS) {
+    for (let i = 0; i < path.length - 1; i++) {
+      const [ax, ay] = path[i], [bx, by] = path[i + 1];
+      const dx = bx - ax, dy = by - ay;
+      const len2 = dx * dx + dy * dy;
+      let t = len2 ? ((x - ax) * dx + (y - ay) * dy) / len2 : 0;
+      t = Math.max(0, Math.min(1, t));
+      if (Math.hypot(x - (ax + dx * t), y - (ay + dy * t)) < margin) return true;
+    }
+  }
+  return false;
+}
+
+function zoneAt(x, y) {
+  for (const z of ZONES) {
+    if (x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) return z;
+  }
+  return null;
+}
+
 function initDecor() {
   decor = [];
-  for (let i = 0; i < 300; i++) {
+  for (let i = 0; i < 620; i++) {
     const x = 30 + Math.random() * (WORLD.w - 60);
     const y = 30 + Math.random() * (WORLD.h - 60);
     let bad = false;
     for (const f of FIELDS) {
-      if (x > f.x - 18 && x < f.x + FIELD_W + 18 && y > f.y - 18 && y < f.y + FIELD_H + 18) { bad = true; break; }
+      if (x > f.x - 18 && x < f.x + FW(f) + 18 && y > f.y - 18 && y < f.y + FH(f) + 18) { bad = true; break; }
     }
-    if (x > HIVE.x - 110 && x < HIVE.x + 110 && y > HIVE.y - 110 && y < HIVE.y + 110) bad = true;
+    if (x > HIVE.x - 130 && x < HIVE.x + 130 && y > HIVE.y - 130 && y < HIVE.y + 130) bad = true;
+    if (nearPath(x, y, 26)) bad = true;
+    if (Math.hypot(x - POND.x, y - POND.y) < POND.rx + 30) bad = true;
     if (bad) continue;
+    const z = zoneAt(x, y);
+    const zid = z ? z.id : 'grass';
     const roll = Math.random();
-    decor.push({ x, y, type: roll < 0.45 ? 'tuft' : roll < 0.7 ? 'dflower' : roll < 0.9 ? 'stone' : 'bush', r: 0.7 + Math.random() * 0.7, seed: Math.random() * Math.PI * 2 });
+    let type;
+    if (zid === 'forest' || zid === 'grove') type = roll < 0.45 ? 'tree' : roll < 0.7 ? 'bush' : roll < 0.9 ? 'tuft' : 'dflower';
+    else if (zid === 'peak') type = roll < 0.55 ? 'stone' : roll < 0.8 ? 'tuft' : 'bush';
+    else if (zid === 'sand') type = roll < 0.5 ? 'tuft' : roll < 0.75 ? 'stone' : 'dflower';
+    else if (zid === 'glade') type = roll < 0.35 ? 'mushroom' : roll < 0.65 ? 'tuft' : roll < 0.85 ? 'dflower' : 'stone';
+    else type = roll < 0.42 ? 'tuft' : roll < 0.66 ? 'dflower' : roll < 0.86 ? 'stone' : roll < 0.95 ? 'bush' : 'tree';
+    decor.push({ x, y, type, r: 0.7 + Math.random() * 0.7, seed: Math.random() * Math.PI * 2 });
   }
 }
 
@@ -1717,6 +1782,39 @@ function drawDecor(d) {
     ctx.fillStyle = 'rgba(255,255,255,0.35)';
     ctx.beginPath();
     ctx.ellipse(d.x - 2 * r, d.y - 2 * r, 3.5 * r, 2 * r, d.seed, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (d.type === 'mushroom') {
+    drawShadow(d.x, d.y + 5 * r, 8 * r, 3 * r, 0.18);
+    ctx.fillStyle = '#e8dfc8';
+    ctx.fillRect(d.x - 2 * r, d.y - 6 * r, 4 * r, 7 * r);
+    ctx.fillStyle = d.seed % 2 < 1 ? '#b57edc' : '#d06ae0';
+    ctx.beginPath();
+    ctx.ellipse(d.x, d.y - 8 * r, 7 * r, 4.5 * r, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.arc(d.x + Math.cos(d.seed + i * 2.1) * 4 * r, d.y - 9 * r + Math.sin(d.seed + i * 2.1) * 2 * r, 1.2 * r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (d.type === 'tree') {
+    drawShadow(d.x + 4, d.y + 26 * r, 20 * r, 7 * r, 0.22);
+    ctx.strokeStyle = '#7a5230';
+    ctx.lineWidth = 5 * r;
+    ctx.beginPath();
+    ctx.moveTo(d.x, d.y + 12 * r);
+    ctx.quadraticCurveTo(d.x + 2, d.y - 4 * r, d.x + Math.sin(d.seed) * 3, d.y - 16 * r);
+    ctx.stroke();
+    const canopy = ['#4e8f3c', '#5da347', '#3f7c33'];
+    for (let i = 0; i < 4; i++) {
+      ctx.fillStyle = canopy[i % canopy.length];
+      ctx.beginPath();
+      ctx.arc(d.x + Math.cos(d.seed + i * 1.7) * 9 * r, d.y - 20 * r + Math.sin(d.seed + i * 1.7) * 6 * r, 9 * r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(190,235,150,0.4)';
+    ctx.beginPath();
+    ctx.arc(d.x - 4 * r, d.y - 24 * r, 5 * r, 0, Math.PI * 2);
     ctx.fill();
   } else {
     drawShadow(d.x, d.y + 7 * r, 13 * r, 4.5 * r, 0.2);
@@ -1790,22 +1888,121 @@ function render() {
   ctx.lineWidth = 10;
   ctx.strokeRect(5, 5, WORLD.w - 10, WORLD.h - 10);
 
-  // тропинки
-  ctx.strokeStyle = '#d8c49a';
-  ctx.lineWidth = 26;
+  // зоны местности
+  for (const z of ZONES) {
+    if (z.x > camera.x + W || z.x + z.w < camera.x || z.y > camera.y + H || z.y + z.h < camera.y) continue;
+    ctx.fillStyle = z.tint;
+    ctx.globalAlpha = 0.55;
+    // рваные края вместо строгих прямоугольников
+    ctx.beginPath();
+    const steps = 14;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const wob = Math.sin(t * 9 + z.x * 0.01) * 26;
+      const px = z.x + z.w * t, py = z.y + wob * 0.6;
+      i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    }
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const wob = Math.sin(t * 7 + z.y * 0.013) * 26;
+      ctx.lineTo(z.x + z.w + wob * 0.6, z.y + z.h * t);
+    }
+    for (let i = steps; i >= 0; i--) {
+      const t = i / steps;
+      const wob = Math.sin(t * 8 + z.x * 0.017) * 26;
+      ctx.lineTo(z.x + z.w * t, z.y + z.h + wob * 0.6);
+    }
+    for (let i = steps; i >= 0; i--) {
+      const t = i / steps;
+      const wob = Math.sin(t * 6 + z.y * 0.019) * 26;
+      ctx.lineTo(z.x + wob * 0.6, z.y + z.h * t);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  // пруд
+  {
+    const bob = Math.sin(time * 1.2) * 2;
+    ctx.fillStyle = 'rgba(90,150,200,0.25)';
+    ctx.beginPath();
+    ctx.ellipse(POND.x + 4, POND.y + 6, POND.rx + 8, POND.ry + 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#5f9ec4';
+    ctx.beginPath();
+    ctx.ellipse(POND.x, POND.y + bob, POND.rx, POND.ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
+    ctx.beginPath();
+    ctx.ellipse(POND.x - 22, POND.y - 14 + bob, 30, 12, -0.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 3; i++) {
+      const ph = time * 1.5 + i * 2.1;
+      ctx.beginPath();
+      ctx.ellipse(POND.x + Math.sin(ph) * 20, POND.y + Math.cos(ph * 0.8) * 12 + bob, 12 + (ph % 2) * 8, 5 + (ph % 2) * 3, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#7fbf6a';
+    ctx.beginPath();
+    ctx.ellipse(POND.x + POND.rx - 12, POND.y + 18, 9, 5, 0.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // грунтовые дорожки (извилистые)
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.moveTo(HIVE.x + 40, HIVE.y);
-  ctx.lineTo(300, HIVE.y);
-  ctx.lineTo(300, 450);
-  ctx.lineTo(2080, 450);
-  ctx.moveTo(1006, 120);
-  ctx.lineTo(1006, 1660);
-  ctx.moveTo(1566, 120);
-  ctx.lineTo(1566, 1660);
-  ctx.stroke();
+  for (const pass of [0, 1]) {
+    ctx.strokeStyle = pass === 0 ? '#cdb887' : '#e0cfa4';
+    ctx.lineWidth = pass === 0 ? 26 : 18;
+    for (const path of PATHS) {
+      ctx.beginPath();
+      for (let i = 0; i < path.length; i++) {
+        const [px, py] = path[i];
+        const wob = pass === 0 ? 0 : Math.sin(i * 2.7 + px * 0.01) * 4;
+        i === 0 ? ctx.moveTo(px, py + wob) : ctx.lineTo(px, py + wob);
+      }
+      ctx.stroke();
+    }
+  }
+  // крапинки на дорожках
+  ctx.fillStyle = 'rgba(120,100,70,0.35)';
+  for (const path of PATHS) {
+    for (let i = 0; i < path.length - 1; i++) {
+      const [ax, ay] = path[i], [bx, by] = path[i + 1];
+      const seg = Math.hypot(bx - ax, by - ay);
+      for (let s = 0; s < seg / 22; s++) {
+        const t = Math.random();
+        ctx.beginPath();
+        ctx.arc(ax + (bx - ax) * t + (Math.random() - 0.5) * 16, ay + (by - ay) * t + (Math.random() - 0.5) * 16, 1.6 + Math.random() * 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
   ctx.lineCap = 'butt';
+
+  // заборчик вокруг улья
+  {
+    const fx = HIVE.x - 120, fy = HIVE.y - 110, fw = 260, fh = 240;
+    ctx.strokeStyle = '#8a6a3f';
+    ctx.lineWidth = 5;
+    const post = (px, py) => {
+      ctx.fillStyle = '#9c7845';
+      ctx.fillRect(px - 3, py - 14, 6, 20);
+      ctx.fillStyle = 'rgba(0,0,0,0.15)';
+      ctx.fillRect(px - 3, py + 2, 6, 4);
+    };
+    for (let px = fx; px <= fx + fw; px += 32) { post(px, fy); post(px, fy + fh); }
+    for (let py = fy + 16; py < fy + fh; py += 32) { post(fx, py); post(fx + fw, py); }
+    ctx.lineWidth = 4;
+    for (let py = fy + 16; py < fy + fh; py += 32) {
+      ctx.beginPath(); ctx.moveTo(fx, py); ctx.lineTo(fx + fw, py); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(fx, py); ctx.lineTo(fx, py + 16); ctx.stroke();
+    }
+    ctx.beginPath(); ctx.moveTo(fx, fy + fh - 8); ctx.lineTo(fx + 52, fy + fh - 8); ctx.stroke();
+  }
 
   // декорации (только видимые)
   for (const d of decor) {
@@ -1818,15 +2015,15 @@ function render() {
     const unlocked = !!state.fields[f.id];
     ctx.fillStyle = unlocked ? f.hue : '#7a9c62';
     ctx.globalAlpha = unlocked ? 1 : 0.55;
-    ctx.fillRect(f.x, f.y, FIELD_W, FIELD_H);
+    ctx.fillRect(f.x, f.y, FW(f), FH(f));
     ctx.globalAlpha = 1;
     ctx.strokeStyle = unlocked ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.35)';
     ctx.lineWidth = 3;
-    ctx.strokeRect(f.x, f.y, FIELD_W, FIELD_H);
+    ctx.strokeRect(f.x, f.y, FW(f), FH(f));
     ctx.fillStyle = unlocked ? 'rgba(0,0,0,0.55)' : 'rgba(0,0,0,0.6)';
     ctx.font = 'bold 13px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(f.name + (unlocked ? '' : ' — ' + fmt(f.cost) + ' мёда'), f.x + FIELD_W / 2, f.y - 6);
+    ctx.fillText(f.name + (unlocked ? '' : ' — ' + fmt(f.cost) + ' мёда'), f.x + FW(f) / 2, f.y - 6);
   }
 
   // цветы
