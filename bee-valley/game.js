@@ -3474,14 +3474,12 @@ function initInput(canvas) {
 }
 
 // ---------------- Сенсорное управление (телефон/планшет) ----------------
-function isTouchDevice() {
-  return ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+function enableTouchUI() {
+  touchUI = true;
+  document.body.classList.add('touch');
 }
 
 function initTouchUI(canvas) {
-  if (!isTouchDevice()) return;
-  touchUI = true;
-  document.body.classList.add('touch');
 
   const joy = document.getElementById('joy');
   const knob = document.getElementById('joy-knob');
@@ -3533,6 +3531,22 @@ function initTouchUI(canvas) {
   tap('tbtn-q', () => togglePanel('quests-panel'));
   tap('tbtn-p', () => toggleSprinkler());
   tap('tbtn-esc', () => { if (spaceMode) exitSpace(); closePanels(); });
+
+  let pref = null;
+  try { pref = localStorage.getItem('beeValleyTouchUI'); } catch (e) {}
+  if (pref === 'on') {
+    enableTouchUI();
+  } else if (pref !== 'off') {
+    window.addEventListener('touchstart', () => { enableTouchUI(); }, { once: true, passive: true });
+  }
+  const tbtn = document.getElementById('btn-touch');
+  if (tbtn) tbtn.addEventListener('click', () => {
+    const on = !document.body.classList.contains('touch');
+    if (on) enableTouchUI();
+    else { touchUI = false; document.body.classList.remove('touch'); touchMove.active = false; touchGather = false; }
+    try { localStorage.setItem('beeValleyTouchUI', on ? 'on' : 'off'); } catch (e) {}
+    msg(on ? 'Сенсорное управление включено' : 'Сенсорное управление выключено');
+  });
 }
 
 // ---------------- Инициализация ----------------
