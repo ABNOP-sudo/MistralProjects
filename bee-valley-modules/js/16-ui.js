@@ -83,10 +83,11 @@ function renderShop() {
       html += shopRow(b.name, 'скорость +' + Math.round((b.speed - 1) * 100) + '%', b.price, owned, 'buyBoots(\'' + b.id + '\')');
     }
     html += '<h3>Шляпы (кулдаун способностей)</h3>';
-    for (const h of HATS) {
+    for (const h of HATS.filter(x => !x.shop)) {
       const owned = HATS.findIndex(x => x.id === h.id) <= HATS.findIndex(x => x.id === state.hat);
       html += shopRow(h.name, '-' + Math.round((1 - h.cdr) * 100) + '% кулдаун', h.price, owned, 'buyHat(\'' + h.id + '\')');
     }
+    html += '<div class="muted">Цветные шляпы продаются в цветных магазинах на карте, наплечники — в Pro Shop и цветных магазинах.</div>';
     html += '<h3>Амулеты (по одному каждого типа, как в оригинале)</h3>';
     for (const kind of Object.keys(AMULET_KINDS)) {
       const a = state.amulets[kind];
@@ -95,6 +96,29 @@ function renderShop() {
       } else {
         html += '<div class="shop-row"><div><b>' + AMULET_KINDS[kind].name + '</b><div class="muted">не надет' + (kind === 'beetle' ? ' — шанс 1/7 с Королевского жука' : ' — купите в космосе (Лунный генератор / Звёздный алтарь)') + '</div></div></div>';
       }
+    }
+  } else if (tab === 'guards' || tab === 'red' || tab === 'blue') {
+    const titles = { guards: 'Pro Shop — наплечники', red: 'Красный магазин — сила красных пчёл', blue: 'Синий магазин — сила синих пчёл' };
+    const shopId = tab === 'guards' ? 'pro' : tab;
+    html += '<h3>' + titles[tab] + '</h3>';
+    if (tab !== 'guards') {
+      html += '<div class="muted">Наплечники носятся на левом и правом плече — можно два сразу (как в оригинале). Покупка надевает наплечник на его плечо, заменяя прежний.</div>';
+    }
+    for (const g of GUARDS.filter(x => x.shop === shopId)) {
+      const worn = state.guards[g.shoulder] === g.id;
+      html += shopRow(g.name + ' [' + (g.shoulder === 'left' ? 'левое плечо' : 'правое плечо') + ']', guardStatsText(g), g.price, worn, 'buyGuard(\'' + g.id + '\')');
+    }
+    if (tab === 'red') {
+      const dm = HATS.find(x => x.id === 'demonmask');
+      const owned = HATS.findIndex(x => x.id === dm.id) <= HATS.findIndex(x => x.id === state.hat);
+      html += '<h3>Шляпы</h3>';
+      html += shopRow(dm.name, '-' + Math.round((1 - dm.cdr) * 100) + '% кулдаун, +' + Math.round((dm.icRed || 0) * 100) + '% мгновенной красной конвертации', dm.price, owned, 'buyHat(\'' + dm.id + '\')');
+    }
+    if (tab === 'blue') {
+      const dm = HATS.find(x => x.id === 'diamondmask');
+      const owned = HATS.findIndex(x => x.id === dm.id) <= HATS.findIndex(x => x.id === state.hat);
+      html += '<h3>Шляпы</h3>';
+      html += shopRow(dm.name, '-' + Math.round((1 - dm.cdr) * 100) + '% кулдаун, +' + Math.round((dm.icBlue || 0) * 100) + '% мгновенной синей конвертации', dm.price, owned, 'buyHat(\'' + dm.id + '\')');
     }
   } else if (tab === 'eggs') {
     html += '<h3>Яйца</h3>';
@@ -152,6 +176,37 @@ function renderShop() {
     }
   }
   panel.innerHTML = html;
+}
+
+function guardStatsText(g) {
+  const parts = ['+' + fmt(g.cap) + ' вместимости'];
+  if (g.white) parts.push('+' + g.white + '% белой пыльцы');
+  if (g.red) parts.push('+' + g.red + '% красной пыльцы');
+  if (g.blue) parts.push('+' + g.blue + '% синей пыльцы');
+  if (g.bomb) parts.push('+' + g.bomb + '% пыльцы с бомб');
+  if (g.bombRed) parts.push('+' + g.bombRed + '% красной пыльцы с бомб');
+  if (g.bombBlue) parts.push('+' + g.bombBlue + '% синей пыльцы с бомб');
+  if (g.crit) parts.push('+' + g.crit + '% шанс крита');
+  if (g.critPower) parts.push('+' + g.critPower + '% сила крита');
+  if (g.atk) parts.push('+' + g.atk + ' атака пчёл');
+  if (g.atkRed) parts.push('+' + g.atkRed + ' атака красных пчёл');
+  if (g.atkBlue) parts.push('+' + g.atkBlue + ' атака синих пчёл');
+  if (g.beeSpeed) parts.push('+' + g.beeSpeed + '% скорость пчёл');
+  if (g.pSpeed) parts.push('×' + g.pSpeed + ' скорость игрока');
+  return parts.join(', ');
+}
+
+function buyGuard(id) {
+  const g = GUARDS.find(x => x.id === id);
+  if (!g) return;
+  if (state.guards[g.shoulder] === g.id) { msg('Уже надет: ' + g.name); return; }
+  if (state.honey < g.price) { msg('Не хватает мёда!'); return; }
+  state.honey -= g.price;
+  const replaced = state.guards[g.shoulder];
+  state.guards[g.shoulder] = g.id;
+  msg('Надет ' + g.name + ' (' + (g.shoulder === 'left' ? 'левое' : 'правое') + ' плечо)' + (replaced ? ', прежний: ' + (GUARDS.find(x => x.id === replaced) || {}).name : ''));
+  saveGame();
+  renderShop();
 }
 
 function shopRow(name, desc, price, owned, onclick) {

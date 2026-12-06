@@ -10,8 +10,64 @@ function playerField() {
 }
 
 function getTool() { return TOOLS.find(t => t.id === state.tool); }
-function getBag()  { const b = BAGS.find(b => b.id === state.bag); return Object.assign({}, b, { cap: Math.round(b.cap * amuletMult('capacity')) }); }
+function getBag()  { const b = BAGS.find(b => b.id === state.bag); return Object.assign({}, b, { cap: Math.round(b.cap * amuletMult('capacity')) + guardsCap() }); }
 function getBoots(){ return BOOTS.find(b => b.id === state.boots); }
+
+// ---------------- Наплечники (два слота: левое и правое плечо) ----------------
+function getGuard(side) { return GUARDS.find(g => g.id === (state.guards && state.guards[side])) || null; }
+
+function guardsCap() { return (getGuard('left') ? getGuard('left').cap : 0) + (getGuard('right') ? getGuard('right').cap : 0); }
+
+// +X% пыльцы своего цвета (белые/красные/синие наплечники)
+function guardPollenMult(color) {
+  let m = 1;
+  for (const side of ['left', 'right']) {
+    const g = getGuard(side);
+    if (!g) continue;
+    if (color === 'white' && g.white) m += g.white / 100;
+    if (color === 'red' && g.red) m += g.red / 100;
+    if (color === 'blue' && g.blue) m += g.blue / 100;
+  }
+  return m;
+}
+
+// пыльца с бомб: Bomber +15% (все), Багровый/Кобальтовый +20% своего цвета
+function guardBombMult(color) {
+  let m = 1;
+  for (const side of ['left', 'right']) {
+    const g = getGuard(side);
+    if (!g) continue;
+    if (g.bomb) m += g.bomb / 100;
+    if (color === 'red' && g.bombRed) m += g.bombRed / 100;
+    if (color === 'blue' && g.bombBlue) m += g.bombBlue / 100;
+  }
+  return m;
+}
+
+function guardCrit() { return ((getGuard('left') || {}).crit || 0) + ((getGuard('right') || {}).crit || 0); }
+function guardCritPower() { return ((getGuard('left') || {}).critPower || 0) + ((getGuard('right') || {}).critPower || 0); }
+
+// атака пчёл: обычная + красная + синяя (плечи складываются)
+function beeAtkBonus() {
+  let a = 0;
+  for (const side of ['left', 'right']) {
+    const g = getGuard(side);
+    if (!g) continue;
+    a += (g.atk || 0) + (g.atkRed || 0) + (g.atkBlue || 0);
+  }
+  return a;
+}
+
+function guardPlayerSpeed() {
+  let m = 1;
+  for (const side of ['left', 'right']) {
+    const g = getGuard(side);
+    if (g && g.pSpeed) m *= g.pSpeed;
+  }
+  return m;
+}
+
+function guardBeeSpeed() { return ((getGuard('left') || {}).beeSpeed || 0) + ((getGuard('right') || {}).beeSpeed || 0); }
 
 function msg(text) {
   messages.push({ text, ttl: 3.5 });

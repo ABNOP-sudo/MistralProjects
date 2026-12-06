@@ -132,8 +132,24 @@ const HATS = [
   { id: 'propeller',   name: 'Шапка с пропеллером',  price: 35000,    cdr: 0.80 /* , ic: 0    */ },
   { id: 'beekeeper',   name: 'Шляпа пчеловода',      price: 300000,   cdr: 0.65 /* , ic: 0.15 */ },
   { id: 'crown',       name: 'Медовая корона',       price: 3500000,  cdr: 0.50 /* , ic: 0.25 */ },
-  { id: 'demonmask',   name: 'Маска демона',         price: 20000000, cdr: 0.60, icRed: 0.20 },
-  { id: 'diamondmask', name: 'Алмазная маска',       price: 35000000, cdr: 0.60, icBlue: 0.15 },
+  { id: 'demonmask',   name: 'Маска демона',         price: 20000000, cdr: 0.60, icRed: 0.20, shop: 'red' },
+  { id: 'diamondmask', name: 'Алмазная маска',       price: 35000000, cdr: 0.60, icBlue: 0.15, shop: 'blue' },
+];
+
+// ---------------- Наплечники (Guards — как в оригинале: левое/правое плечо, можно два сразу) ----------------
+// Все дают вместимость; цветные — пыльцу своего цвета и атаку пчёл соответствующего цвета
+const GUARDS = [
+  // Pro Shop (белые) — у ананасовой плантации
+  { id: 'brave',   name: 'Наплечник Храброй',    shoulder: 'right', price: 300000,    cap: 15000,  white: 5,  atk: 1, shop: 'pro' },
+  { id: 'hasty',   name: 'Наплечник Торопливой', shoulder: 'right', price: 300000,    cap: 15000,  beeSpeed: 1, pSpeed: 1.10, shop: 'pro' },
+  { id: 'looker',  name: 'Наплечник Ищейки',     shoulder: 'left',  price: 300000,    cap: 15000,  crit: 1, critPower: 25, shop: 'pro' },
+  { id: 'bomber',  name: 'Наплечник Бомбардира', shoulder: 'left',  price: 300000,    cap: 15000,  white: 5, bomb: 15, shop: 'pro' },
+  // Красный магазин (Red HQ) — у розового поля
+  { id: 'ranger',  name: 'Наплечник Рейнджера',  shoulder: 'left',  price: 30000000,  cap: 150000, red: 35, crit: 8, atkRed: 2, shop: 'red' },
+  { id: 'crimson', name: 'Багровый наплечник',   shoulder: 'left',  price: 200000000, cap: 250000, red: 50, bombRed: 20, atkRed: 3, crit: 10, shop: 'red' },
+  // Синий магазин (Blue HQ) — у поля синих цветов
+  { id: 'bucko',   name: 'Наплечник Бадди',      shoulder: 'right', price: 30000000,  cap: 150000, blue: 35, atkBlue: 2, shop: 'blue' },
+  { id: 'cobalt',  name: 'Кобальтовый наплечник',shoulder: 'right', price: 200000000, cap: 250000, blue: 50, bombBlue: 20, atkBlue: 3, critPower: 100, shop: 'blue' },
 ];
 
 // ---------------- Яйца ----------------
@@ -239,6 +255,13 @@ function amuletPrice(tierId, kind) {
 const MOON_GEN = { x: 2660, y: 610 };    // у подножия горы
 const STAR_ALTAR = { x: 2930, y: 300 };  // вершина
 const KING_BEETLE = { x: 640, y: 1690 }; // логово жука между Грибным полем и полем синих цветов
+
+// Магазины на карте — подходишь и открываешь по E; каждый продаёт свои товары (вкладка = tab)
+const MAP_SHOPS = [
+  { id: 'pro',  tab: 'guards', name: 'PRO SHOP',        sub: 'Наплечники',        x: 2260, y: 1420, hue: '#f2ede2', roof: '#d8d0bd' },
+  { id: 'red',  tab: 'red',    name: 'КРАСНЫЙ МАГАЗИН', sub: 'Сила красных пчёл', x: 2740, y: 800,  hue: '#e86060', roof: '#c04545' },
+  { id: 'blue', tab: 'blue',   name: 'СИНИЙ МАГАЗИН',   sub: 'Сила синих пчёл',   x: 1030, y: 1900, hue: '#6ba8ff', roof: '#4a80d0' },
+];
 
 // грунтовые дорожки: улей → зоны → поля (рисуются под объектами)
 const PATHS = [

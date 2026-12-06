@@ -63,7 +63,7 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined') {
 // тестовые хуки для Node (без DOM)
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    BEES, EGGS, TOOLS, BAGS, BOOTS, HATS, FIELDS, QUESTS, TOKENS, MOB_KINDS, SPRINKLERS, /* [IC] INSTANT_CONVERTERS, */
+    BEES, EGGS, TOOLS, BAGS, BOOTS, HATS, GUARDS, MAP_SHOPS, FIELDS, QUESTS, TOKENS, MOB_KINDS, SPRINKLERS, /* [IC] INSTANT_CONVERTERS, */
     rollBeeFromEgg, questProgress, checkQuests, toolHit, update, spawnToken, applyToken,
     toggleSprinkler, popBubble, updateSprinklers, /* [IC] useInstantConverter, */ icPercent,
     updateTargets, updateFrogs, getTargets: () => targets, getFrogs: () => frogs,
@@ -75,6 +75,8 @@ if (typeof module !== 'undefined' && module.exports) {
     saveGame, readSlot, loadSlot, switchSlot, deleteSlot, describeSave, migrateLegacySave, resetSave,
     HIVE_SLOT_COST, buyHiveSlot, beeMaxEnergy, newPolarQuest, checkPolarQuests, polarPowerBonus, POLAR_TYPES,
     getBag, buyAmulet, polarQuestProgress,
+    buyGuard, guardStatsText, getGuard, guardsCap, guardPollenMult, guardBombMult, renderShop,
+    guardCrit, guardCritPower, beeAtkBonus, guardPlayerSpeed, guardBeeSpeed,
     AMULET_STATS, AMULET_TIERS, AMULET_KINDS, amuletPrice, rollAmulet, amuletStat, amuletMult, amuletName, amuletColor,
     openAmuletCompare, replaceAmulet, keepAmulet,
     getPendingAmulet: () => pendingAmulet,

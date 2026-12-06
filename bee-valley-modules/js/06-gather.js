@@ -2,8 +2,9 @@
 // ---------------- Сбор инструментом ----------------
 function toolHit() {
   const tool = getTool();
-  let crit = Math.random() < (0.05 + 0.1 * buffStacks('focus') + 0.07 * buffStacks('precise_mark') + amuletStat('crit') / 100);
+  let crit = Math.random() < (0.05 + 0.1 * buffStacks('focus') + 0.07 * buffStacks('precise_mark') + amuletStat('crit') / 100 + guardCrit() / 100);
   const superCrit = crit && Math.random() < 0.02 * buffStacks('precision');
+  const critMult = 5 * (1 + guardCritPower() / 100);
   let hits = 0;
   const r = tool.radius;
   for (const fl of flowers) {
@@ -12,9 +13,9 @@ function toolHit() {
     if (fl.pollen <= 0) continue;
     const f = FIELDS.find(ff => ff.id === fl.field);
     if (!state.fields[f.id]) continue;
-    let amount = tool.rate * flowerBoost(fl.color) * (1 + 0.01 * buffStacks('balloon_aura')) * (1 + 0.5 * pollenMarkStacks()) * amuletMult('pollen');
-    if (superCrit) amount *= 10;
-    else if (crit) amount *= 5;
+    let amount = tool.rate * flowerBoost(fl.color) * (1 + 0.01 * buffStacks('balloon_aura')) * (1 + 0.5 * pollenMarkStacks()) * amuletMult('pollen') * guardPollenMult(fl.color);
+    if (superCrit) amount *= critMult * 2;
+    else if (crit) amount *= critMult;
     const got = addPollen(Math.min(amount, fl.pollen), fl.color, fl.x, fl.y);
     fl.pollen -= got;
     hits++;
@@ -23,13 +24,14 @@ function toolHit() {
   if (superCrit && hits > 0) spawnParticles(player.x, player.y - 20, '#c86bff', 10);
   else if (crit && hits > 0) spawnParticles(player.x, player.y - 20, '#9ff0c4', 6);
 
-  // урон мобам (пассивка Точной пчелы «Снайпер»: урон ×2)
+  // урон мобам (пассивка Точной пчелы «Снайпер»: урон ×2; атака пчёл с наплечников +20% за единицу)
   const sniper = state.bees.some(b => b.id === 'precise');
+  const atkMult = 1 + beeAtkBonus() * 0.2;
   for (const m of mobs) {
     if (m.dead) continue;
     const dx = m.x - player.x, dy = m.y - player.y;
     if (dx * dx + dy * dy < (r + 10) * (r + 10)) {
-      m.hp -= (tool.rate * 2 + 2) * (sniper ? 2 : 1);
+      m.hp -= (tool.rate * 2 + 2) * atkMult * (sniper ? 2 : 1);
       m.hitFlash = 0.15;
       if (m.hp <= 0) killMob(m);
     }
@@ -39,7 +41,7 @@ function toolHit() {
   if (boss && !boss.dead) {
     const dx = boss.x - player.x, dy = boss.y - player.y;
     if (dx * dx + dy * dy < (r + 16) * (r + 16)) {
-      boss.hp -= (tool.rate * 2 + 2) * (sniper ? 2 : 1);
+      boss.hp -= (tool.rate * 2 + 2) * atkMult * (sniper ? 2 : 1);
       boss.hitFlash = 0.15;
       if (boss.hp <= 0) killBoss();
     }
@@ -196,7 +198,7 @@ function bomb(cx, cy, radius, colorFilter) {
     const f = FIELDS.find(ff => ff.id === fl.field);
     if (!state.fields[f.id]) continue;
     if (colorFilter && fl.color !== colorFilter) continue;
-    let amount = Math.max(1, Math.floor(fl.pollen * 0.5)) * flowerBoost(fl.color);
+    let amount = Math.max(1, Math.floor(fl.pollen * 0.5)) * flowerBoost(fl.color) * guardBombMult(colorFilter);
     amount *= 1 + 0.1 * buffStacks('bomb_combo');
     const got = addPollen(Math.min(amount, fl.pollen), fl.color, fl.x, fl.y);
     fl.pollen -= got;

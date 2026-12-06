@@ -48,7 +48,7 @@ function update(dt) {
   }
 
   const hs = buffStacks('haste');
-  const sp = 190 * getBoots().speed * (hs ? 1.3 + 0.1 * hs : 1) * amuletMult('speed');
+  const sp = 190 * getBoots().speed * guardPlayerSpeed() * (hs ? 1.3 + 0.1 * hs : 1) * amuletMult('speed');
   if (spaceMode) {
     // космос: движение и покупка амулетов
     if (ix || iy) {
@@ -120,6 +120,16 @@ function update(dt) {
     if (conv && useInstantConverter(conv)) keys['e'] = false;
   }
   */
+
+  // магазины на карте — открыть по E рядом с палаткой
+  if (!spaceMode && keys['e'] && !pendingAmulet) {
+    const shop = MAP_SHOPS.find(s => Math.hypot(player.x - s.x, player.y - s.y) < 90);
+    if (shop) {
+      togglePanel('shop-panel', shop.tab);
+      msg(shop.name + ': ' + shop.sub + ' — добро пожаловать!');
+      keys['e'] = false;
+    }
+  }
 
   // Полярный медведь — разговор по E
   const dBear = Math.hypot(player.x - POLAR_BEAR.x, player.y - POLAR_BEAR.y);

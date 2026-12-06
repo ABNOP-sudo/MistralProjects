@@ -25,6 +25,7 @@ function newState() {
     bag: 'pouch',
     boots: 'none',
     hat: 'none',
+    guards: { left: null, right: null },
     eggs: {},
     sprinkler: 'none',
     placedSprinklers: [],

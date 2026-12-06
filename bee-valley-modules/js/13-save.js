@@ -10,6 +10,7 @@ function snapshotData() {
   return {
     honey: state.honey, pollen: state.pollen,
     tool: state.tool, bag: state.bag, boots: state.boots, hat: state.hat,
+    guards: state.guards,
     eggs: state.eggs,
     bees: state.bees.map(b => ({ id: b.id, gifted: b.gifted })),
     fields: state.fields,
@@ -68,6 +69,10 @@ function loadSlot(n) {
   const fresh = newState();
   state = Object.assign(fresh, s);
   state.stats = Object.assign(fresh.stats, s.stats || {});
+  // наплечники: нормализация старых сейвов (нет поля / битые id — снимаем)
+  if (!state.guards || typeof state.guards !== 'object') state.guards = { left: null, right: null };
+  state.guards.left = GUARDS.some(g => g.id === state.guards.left) ? state.guards.left : null;
+  state.guards.right = GUARDS.some(g => g.id === state.guards.right) ? state.guards.right : null;
   if (!state.polarQuest) newPolarQuest();
   else {
     // старые сейвы: квесты медведя больше не растут — нормализуем к базовой сложности,

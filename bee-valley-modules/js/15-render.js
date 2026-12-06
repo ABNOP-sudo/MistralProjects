@@ -71,6 +71,7 @@ function initDecor() {
     if (Math.hypot(x - MOON_GEN.x, y - MOON_GEN.y) < 70) bad = true;
     if (Math.hypot(x - STAR_ALTAR.x, y - STAR_ALTAR.y) < 70) bad = true;
     if (Math.hypot(x - KING_BEETLE.x, y - KING_BEETLE.y) < 110) bad = true;
+    for (const sh of MAP_SHOPS) if (Math.hypot(x - sh.x, y - sh.y) < 80) bad = true;
     if (bad) continue;
     const z = zoneAt(x, y);
     const zid = z ? z.id : 'grass';
@@ -977,6 +978,37 @@ function render() {
     ctx.fillText('ЗВЁЗДНЫЙ АЛТАРЬ (E)', s.x, s.y + 46);
   }
 
+  // магазины на карте (палатки)
+  for (const sh of MAP_SHOPS) {
+    drawShadow(sh.x, sh.y + 26, 34, 10, 0.25);
+    ctx.fillStyle = sh.hue;
+    ctx.fillRect(sh.x - 26, sh.y - 10, 52, 36);
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.fillRect(sh.x - 26, sh.y + 12, 52, 14);
+    ctx.fillStyle = sh.roof;
+    ctx.beginPath();
+    ctx.moveTo(sh.x - 32, sh.y - 10);
+    ctx.lineTo(sh.x + 32, sh.y - 10);
+    ctx.lineTo(sh.x + 14, sh.y - 28);
+    ctx.lineTo(sh.x - 14, sh.y - 28);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.fillRect(sh.x - 8, sh.y + 2, 16, 24);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(sh.name + ' (E)', sh.x, sh.y + 46);
+    if (Math.hypot(player.x - sh.x, player.y - sh.y) < 90) {
+      const txt = 'E — открыть магазин';
+      const w = ctx.measureText(txt).width + 14;
+      ctx.fillStyle = 'rgba(0,0,0,0.55)';
+      ctx.fillRect(sh.x - w / 2, sh.y - 52, w, 18);
+      ctx.fillStyle = '#ffe9a8';
+      ctx.fillText(txt, sh.x, sh.y - 39);
+    }
+  }
+
   // логово Королевского жука
   {
     const l = KING_BEETLE;
@@ -1101,7 +1133,8 @@ function render() {
   const slotsHud = state.hiveSlots || 25;
   const hasPolar = state.polarPower > 0 || state.polarQuest;
   const equipped = Object.values(state.amulets).filter(Boolean);
-  const hudH = 104 + (hasPolar ? 22 : 0) + (equipped.length ? 22 : 0);
+  const wornGuards = [getGuard('left'), getGuard('right')].filter(Boolean);
+  const hudH = 104 + (hasPolar ? 22 : 0) + (equipped.length ? 22 : 0) + (wornGuards.length ? 22 : 0);
   ctx.fillStyle = 'rgba(0,0,0,0.55)';
   ctx.fillRect(8, 8, 330, hudH);
   ctx.fillStyle = '#ffcf4d';
@@ -1128,6 +1161,11 @@ function render() {
   if (equipped.length) {
     ctx.fillStyle = '#e8d9ff';
     ctx.fillText('Амулеты: ' + equipped.map(a => amuletName(a)).join(', '), 16, hasPolar ? 140 : 122);
+  }
+  if (wornGuards.length) {
+    const gy = 104 + (hasPolar ? 22 : 0) + (equipped.length ? 22 : 0);
+    ctx.fillStyle = '#ffe1c4';
+    ctx.fillText('Наплечники: ' + wornGuards.map(g => g.name).join(', '), 16, gy + 18);
   }
 
   // бафы
