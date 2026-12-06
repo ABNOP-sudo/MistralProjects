@@ -25,7 +25,7 @@ const BEES = {
   rascal:   { name: 'Хулиганка',        rarity: 'common',    color: 'red',   gather: 2,  speed: 95,  energy: 100, ability: { token: 'red_boost',  cd: 13, label: 'Красный импульс' } },
   rad:      { name: 'Клёвая пчела',     rarity: 'common',    color: 'red',   gather: 2,  speed: 95,  energy: 100, ability: { token: 'red_boost',  cd: 12, label: 'Красный барьер' } },
 
-  bubble:   { name: 'Пузырчатая пчела', rarity: 'rare',      color: 'blue',  gather: 3,  speed: 95,  energy: 110, ability: { token: 'blue_bomb',  cd: 13, label: 'Пузырьковый удар' } },
+  bubble:   { name: 'Пузырчатая пчела', rarity: 'rare',      color: 'blue',  gather: 3,  speed: 95,  energy: 110, ability: { token: 'blue_bomb',  cd: 13, label: 'Пузырьковый удар' }, passive: { kind: 'bubble', chance: 0.08 } },
   bucko:    { name: 'Бако',             rarity: 'rare',      color: 'blue',  gather: 3,  speed: 95,  energy: 110, ability: { token: 'blue_boost', cd: 12, label: 'Синий импульс' } },
   commander:{ name: 'Командир',         rarity: 'rare',      color: 'white', gather: 3,  speed: 95,  energy: 110, ability: { token: 'focus',      cd: 14, label: 'Фокусировка' } },
   demo:     { name: 'Демо-пчела',       rarity: 'rare',      color: 'red',   gather: 3,  speed: 95,  energy: 110, ability: { token: 'big_bomb',  cd: 15, label: 'Большая бомба' } },
@@ -51,7 +51,7 @@ const BEES = {
   fuzzy:    { name: 'Пушистая пчела',   rarity: 'legendary', color: 'white', gather: 7,  speed: 100, energy: 150, ability: { token: 'white_boost',cd: 12, label: 'Пух' } },
   precise:  { name: 'Точная пчела',     rarity: 'legendary', color: 'red',   gather: 6,  speed: 115, energy: 140, ability: { token: 'focus',      cd: 11, label: 'Прицел' } },
   spicy:    { name: 'Пряная пчела',     rarity: 'legendary', color: 'red',   gather: 6,  speed: 115, energy: 140, ability: { token: 'red_boost',  cd: 10, label: 'Специи' } },
-  tadpole:  { name: 'Пчела-головастик', rarity: 'legendary', color: 'blue',  gather: 6,  speed: 110, energy: 140, ability: { token: 'gift',       cd: 17, label: 'Лягушонок' } },
+  tadpole:  { name: 'Пчела-головастик', rarity: 'legendary', color: 'blue',  gather: 6,  speed: 110, energy: 140, ability: { token: 'gift',       cd: 17, label: 'Лягушонок' }, passive: { kind: 'bubble', chance: 0.15 } },
   vector:   { name: 'Пчела-вектор',     rarity: 'legendary', color: 'white', gather: 6,  speed: 120, energy: 140, ability: { token: 'big_bomb',   cd: 12, label: 'Векторная бомба' } },
   vicious:  { name: 'Свирепая пчела',   rarity: 'legendary', color: 'blue',  gather: 6,  speed: 120, energy: 140, ability: { token: 'pollen_big', cd: 12, label: 'Шипы' } },
 
@@ -130,6 +130,16 @@ const EGGS = [
   { id: 'mythic',  name: 'Мифическое яйцо', price: 900000,  odds: { mythic: 1.00 } },
 ];
 
+// ---------------- Поливалки ----------------
+// ставятся в поле (клавиша P), периодически восстанавливают цветы в радиусе
+const SPRINKLERS = [
+  { id: 'basic',   name: 'Простая поливалка',      price: 1200000,      count: 1, radius: 110, power: 0.5,  rate: 5.0 },
+  { id: 'silver',  name: 'Серебряные поливалки',   price: 22000000,     count: 2, radius: 110, power: 0.5,  rate: 4.0 },
+  { id: 'golden',  name: 'Золотые поливалки',      price: 300000000,    count: 3, radius: 120, power: 0.55, rate: 3.0 },
+  { id: 'diamond', name: 'Алмазные поливалки',     price: 4000000000,   count: 4, radius: 130, power: 0.6,  rate: 2.0 },
+  { id: 'supreme', name: 'Верховный ороситель',    price: 50000000000,  count: 5, radius: 170, power: 1.0,  rate: 1.0 },
+];
+
 // ---------------- Поля ----------------
 const TILE = 44;
 const FIELDS = [
@@ -200,6 +210,8 @@ function newState() {
     boots: 'none',
     hat: 'none',
     eggs: {},
+    sprinkler: 'none',
+    placedSprinklers: [],
     bees: [],
     fields: { sunflower: true, dandelion: true },
     quest: 0,
@@ -243,6 +255,7 @@ let time = 0;
 let saveTimer = 0;
 let decor = [];
 let grassPattern = null;
+let bubbles = [];
 
 function fieldCenter(f) { return { x: f.x + FIELD_W / 2, y: f.y + FIELD_H / 2 }; }
 
@@ -564,6 +577,9 @@ function updateBee(bee, dt) {
           let amount = beeGather(bee) * flowerBoost(t.color);
           const got = addPollen(Math.min(amount, t.pollen), t.color, t.x, t.y);
           t.pollen -= got;
+          if (def.passive && def.passive.kind === 'bubble' && Math.random() < def.passive.chance * (bee.gifted ? 1.5 : 1)) {
+            bubbles.push({ x: t.x, y: t.y, ttl: 8, t: 0 });
+          }
           if (bee.abilityTimer <= 0) {
             bee.abilityTimer = beeCd(bee);
             spawnToken(def.ability.token, bee.x + (Math.random() - 0.5) * 40, bee.y + (Math.random() - 0.5) * 40);
@@ -617,6 +633,59 @@ function updateMob(m, dt) {
   m.dir = dx > 0 ? 1 : -1;
   m.x = Math.max(f.x + 10, Math.min(f.x + FIELD_W - 10, m.x));
   m.y = Math.max(f.y + 10, Math.min(f.y + FIELD_H - 10, m.y));
+}
+
+// ---------------- Поливалки и пузыри: логика ----------------
+
+function updateSprinklers(dt) {
+  if (state.sprinkler === 'none' || state.placedSprinklers.length === 0) return;
+  const def = SPRINKLERS.find(s => s.id === state.sprinkler);
+  for (const sp of state.placedSprinklers) {
+    sp.timer -= dt;
+    if (sp.timer > 0) continue;
+    sp.timer = def.rate;
+    for (const fl of flowers) {
+      if (fl.field !== sp.field) continue;
+      const dx = fl.x - sp.x, dy = fl.y - sp.y;
+      if (dx * dx + dy * dy > def.radius * def.radius) continue;
+      if (fl.pollen < fl.max) {
+        fl.pollen = Math.min(fl.max, fl.pollen + fl.max * def.power);
+        if (Math.random() < 0.3) spawnParticles(fl.x, fl.y, '#8ecfff', 1);
+      }
+    }
+  }
+}
+
+function toggleSprinkler() {
+  if (state.sprinkler === 'none') { msg('У вас нет поливалки — купите в магазине (B)'); return; }
+  const near = state.placedSprinklers.find(sp => Math.hypot(sp.x - player.x, sp.y - player.y) < 60);
+  if (near) {
+    state.placedSprinklers = state.placedSprinklers.filter(s => s !== near);
+    msg('Поливалка поднята');
+    return;
+  }
+  const def = SPRINKLERS.find(s => s.id === state.sprinkler);
+  if (state.placedSprinklers.length >= def.count) { msg('Лимит поливалок этого тира: ' + def.count); return; }
+  const pf = playerField();
+  if (!pf) { msg('Встаньте на поле, чтобы поставить поливалку'); return; }
+  state.placedSprinklers.push({ field: pf.id, x: player.x, y: player.y, timer: 0 });
+  msg('Поливалка установлена: ' + pf.name);
+}
+
+function popBubble(b) {
+  let n = 0;
+  for (const fl of flowers) {
+    if (n >= 29) break;
+    const dx = fl.x - b.x, dy = fl.y - b.y;
+    if (dx * dx + dy * dy > 150 * 150) continue;
+    const f = FIELDS.find(ff => ff.id === fl.field);
+    if (!state.fields[f.id]) continue;
+    n++;
+    addPollen(8 + state.stats.pollenTotal * 0.00002, fl.color, fl.x, fl.y);
+    fl.pollen = fl.max;
+  }
+  spawnParticles(b.x, b.y, '#bfe8ff', 10);
+  msg('Пузырь лопнул: цветы вокруг восстановлены!');
 }
 
 // ---------------- Главный апдейт ----------------
@@ -679,6 +748,23 @@ function update(dt) {
     if (fl.pollen < fl.max) fl.pollen = Math.min(fl.max, fl.pollen + fl.regen * dt);
   }
 
+  // поливалки
+  updateSprinklers(dt);
+
+  // пузыри
+  for (let i = bubbles.length - 1; i >= 0; i--) {
+    const b = bubbles[i];
+    b.ttl -= dt;
+    b.t += dt;
+    const dxp = player.x - b.x, dyp = player.y - b.y;
+    if (dxp * dxp + dyp * dyp < 32 * 32) {
+      popBubble(b);
+      bubbles.splice(i, 1);
+      continue;
+    }
+    if (b.ttl <= 0) bubbles.splice(i, 1);
+  }
+
   // токены
   for (let i = tokens.length - 1; i >= 0; i--) {
     const tk = tokens[i];
@@ -737,6 +823,8 @@ function saveGame() {
       eggs: state.eggs,
       bees: state.bees.map(b => ({ id: b.id, gifted: b.gifted })),
       fields: state.fields,
+      sprinkler: state.sprinkler,
+      placedSprinklers: state.placedSprinklers,
       quest: state.quest,
       stats: state.stats,
     }));
@@ -1090,6 +1178,37 @@ function render() {
   ctx.textAlign = 'center';
   ctx.fillText('УЛЕЙ (E)', HIVE.x, HIVE.y + 60);
 
+  // поливалки
+  if (state.placedSprinklers.length > 0) {
+    const spDef = SPRINKLERS.find(s => s.id === state.sprinkler);
+    for (const sp of state.placedSprinklers) {
+      ctx.fillStyle = 'rgba(110,180,255,0.07)';
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, spDef.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(110,180,255,0.25)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      drawShadow(sp.x, sp.y + 10, 12, 4, 0.2);
+      ctx.fillStyle = '#4a90d9';
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#dfe9f5';
+      ctx.fillRect(sp.x - 2, sp.y - 16, 4, 10);
+      const a0 = time * 4;
+      ctx.strokeStyle = 'rgba(140,200,255,0.8)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 3; i++) {
+        const a = a0 + i * (Math.PI * 2 / 3);
+        ctx.beginPath();
+        ctx.moveTo(sp.x, sp.y - 16);
+        ctx.quadraticCurveTo(sp.x + Math.cos(a) * 14, sp.y - 24, sp.x + Math.cos(a) * 24, sp.y - 14);
+        ctx.stroke();
+      }
+    }
+  }
+
   // мобы
   for (const m of mobs) {
     if (m.dead) continue;
@@ -1137,6 +1256,23 @@ function render() {
     ctx.fillText(def.icon, 0, 1);
     ctx.textBaseline = 'alphabetic';
     ctx.restore();
+  }
+
+  // пузыри
+  for (const b of bubbles) {
+    const bob2 = Math.sin(b.t * 3) * 3;
+    drawShadow(b.x, b.y + 12, 8, 3, 0.12);
+    ctx.fillStyle = 'rgba(170,220,255,0.45)';
+    ctx.beginPath();
+    ctx.arc(b.x, b.y + bob2, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.beginPath();
+    ctx.arc(b.x - 4, b.y + bob2 - 4, 3, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   // частицы
@@ -1300,6 +1436,13 @@ function renderShop() {
           '<div><button onclick="buyField(\'' + f.id + '\')">' + fmt(f.cost) + ' мёда</button></div></div>';
       }
     }
+  } else if (tab === 'sprinklers') {
+    html += '<h3>Поливалки</h3>';
+    html += '<div class="muted">Клавиша P — поставить поливалку там, где стоите (в поле). Повторное P рядом с поливалкой — поднять её. Поливалка периодически «пшикает» и восстанавливает цветы в радиусе. Пузыри от Пузырчатой пчелы и Головастика при лопании тоже восстанавливают цветы вокруг.</div>';
+    for (const s of SPRINKLERS) {
+      const owned = state.sprinkler !== 'none' && SPRINKLERS.findIndex(x => x.id === s.id) <= SPRINKLERS.findIndex(x => x.id === state.sprinkler);
+      html += shopRow(s.name, s.count + ' шт. одновременно, радиус ' + s.radius + ', +' + Math.round(s.power * 100) + '% цветка каждые ' + s.rate + 'с', s.price, owned, 'buySprinkler(\'' + s.id + '\')');
+    }
   } else if (tab === 'bees') {
     html += '<h3>Улей (' + state.bees.length + '/25)</h3>';
     const byRarity = {};
@@ -1368,6 +1511,16 @@ function buyHat(id) {
   renderShop();
 }
 
+function buySprinkler(id) {
+  const s = SPRINKLERS.find(x => x.id === id);
+  if (state.honey < s.price) { msg('Не хватает мёда!'); return; }
+  state.honey -= s.price;
+  state.sprinkler = id;
+  msg('Куплено: ' + s.name + ' — клавиша P, чтобы поставить');
+  saveGame();
+  renderShop();
+}
+
 function renderQuests() {
   if (typeof document === 'undefined') return;
   const panel = document.getElementById('quests-body');
@@ -1418,6 +1571,7 @@ function initInput(canvas) {
     if (k === ' ') e.preventDefault();
     if (k === 'b') togglePanel('shop-panel', 'tools');
     if (k === 'q') togglePanel('quests-panel');
+    if (k === 'p') toggleSprinkler();
     if (k === 'escape') closePanels();
     if (k === 'n' && e.shiftKey) resetSave();
     checkQuests();
@@ -1456,6 +1610,7 @@ function init() {
   document.getElementById('btn-eggs').addEventListener('click', () => togglePanel('shop-panel', 'eggs'));
   document.getElementById('btn-bees').addEventListener('click', () => togglePanel('shop-panel', 'bees'));
   document.getElementById('btn-gear').addEventListener('click', () => togglePanel('shop-panel', 'gear'));
+  document.getElementById('btn-sprinklers').addEventListener('click', () => togglePanel('shop-panel', 'sprinklers'));
   document.getElementById('btn-quests').addEventListener('click', () => togglePanel('quests-panel'));
   document.getElementById('btn-reset').addEventListener('click', () => {
     if (confirm('Начать заново? Весь прогресс будет удалён.')) resetSave();
@@ -1492,8 +1647,9 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined') {
 // тестовые хуки для Node (без DOM)
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    BEES, EGGS, TOOLS, BAGS, BOOTS, HATS, FIELDS, QUESTS, TOKENS, MOB_KINDS,
+    BEES, EGGS, TOOLS, BAGS, BOOTS, HATS, FIELDS, QUESTS, TOKENS, MOB_KINDS, SPRINKLERS,
     rollBeeFromEgg, questProgress, checkQuests, toolHit, update, spawnToken, applyToken,
+    toggleSprinkler, popBubble, updateSprinklers,
     bomb, addPollen, hatchEgg, newBee, initFlowers, initMobs, killMob,
     getState: () => state,
     setState: (s) => { state = s; },
