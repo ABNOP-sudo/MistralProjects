@@ -111,7 +111,7 @@ function applyToken(tk) {
     }
     case 'summon_frog': {
       const giftedChance = tk.gifted ? 0.3 : 0.1;
-      frogs.push({ x: tk.x, y: tk.y, t: 0, ttl: 20, hopT: 0, hopDur: 0.8, fx: tk.x, fy: tk.y, tx: tk.x, ty: tk.y, gifted: Math.random() < giftedChance, tongue: 0, tongueTarget: null, actT: 0 });
+      frogs.push({ x: tk.x, y: tk.y, t: 0, ttl: 20, hopT: 0, hopDur: 1.6, fx: tk.x, fy: tk.y, tx: tk.x, ty: tk.y, gifted: Math.random() < giftedChance, tongue: 0, tongueTarget: null, actT: 0 });
       break;
     }
     case 'pollen_mark':

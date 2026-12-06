@@ -799,17 +799,17 @@ function render() {
   // пузыри
   for (const b of bubbles) {
     const bob2 = Math.sin(b.t * 3) * 3;
-    drawShadow(b.x, b.y + 12, 8, 3, 0.12);
+    drawShadow(b.x, b.y + 16, 20, 7, 0.12);
     ctx.fillStyle = 'rgba(170,220,255,0.45)';
     ctx.beginPath();
-    ctx.arc(b.x, b.y + bob2, 12, 0, Math.PI * 2);
+    ctx.arc(b.x, b.y + bob2, 30, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,0.8)';
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 2.5;
     ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,0.85)';
     ctx.beginPath();
-    ctx.arc(b.x - 4, b.y + bob2 - 4, 3, 0, Math.PI * 2);
+    ctx.arc(b.x - 10, b.y + bob2 - 10, 7.5, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -833,35 +833,54 @@ function render() {
 
   // лягушки Головастика
   for (const f of frogs) {
-    const hop = Math.abs(Math.sin(f.hopT / f.hopDur * Math.PI)) * 12;
+    const hop = Math.abs(Math.sin(f.hopT / f.hopDur * Math.PI)) * 18;
     if (f.tongue > 0 && f.tongueTarget) {
       ctx.strokeStyle = '#ff9ecb';
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.moveTo(f.x, f.y - hop - 6);
+      ctx.moveTo(f.x, f.y - hop - 8);
       ctx.lineTo(f.tongueTarget.x, f.tongueTarget.y);
       ctx.stroke();
     }
-    drawShadow(f.x, f.y + 8, 14, 4, 0.2);
+    drawShadow(f.x, f.y + 10, 21, 6, 0.2);
+    // задние лапы
+    ctx.fillStyle = f.gifted ? '#d4b23c' : '#5ab84a';
+    ctx.beginPath();
+    ctx.ellipse(f.x - 16, f.y - hop + 6, 9, 5, 0.6, 0, Math.PI * 2);
+    ctx.ellipse(f.x + 16, f.y - hop + 6, 9, 5, -0.6, 0, Math.PI * 2);
+    ctx.fill();
+    // ступни
+    ctx.beginPath();
+    ctx.ellipse(f.x - 22, f.y - hop + 11, 6, 3, 0.3, 0, Math.PI * 2);
+    ctx.ellipse(f.x + 22, f.y - hop + 11, 6, 3, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+    // тело
     ctx.fillStyle = f.gifted ? '#e8c84a' : '#6ecf5c';
     ctx.beginPath();
-    ctx.ellipse(f.x, f.y - hop, 13, 9, 0, 0, Math.PI * 2);
+    ctx.ellipse(f.x, f.y - hop, 19, 13, 0, 0, Math.PI * 2);
     ctx.fill();
+    // передние лапы
+    ctx.fillStyle = f.gifted ? '#d4b23c' : '#5ab84a';
+    ctx.beginPath();
+    ctx.ellipse(f.x - 12, f.y - hop + 9, 4.5, 6, 0.4, 0, Math.PI * 2);
+    ctx.ellipse(f.x + 12, f.y - hop + 9, 4.5, 6, -0.4, 0, Math.PI * 2);
+    ctx.fill();
+    // глаза
     ctx.fillStyle = '#fff';
     ctx.beginPath();
-    ctx.arc(f.x - 5, f.y - hop - 8, 4, 0, Math.PI * 2);
-    ctx.arc(f.x + 5, f.y - hop - 8, 4, 0, Math.PI * 2);
+    ctx.arc(f.x - 7.5, f.y - hop - 12, 6, 0, Math.PI * 2);
+    ctx.arc(f.x + 7.5, f.y - hop - 12, 6, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#222';
     ctx.beginPath();
-    ctx.arc(f.x - 5, f.y - hop - 8, 1.8, 0, Math.PI * 2);
-    ctx.arc(f.x + 5, f.y - hop - 8, 1.8, 0, Math.PI * 2);
+    ctx.arc(f.x - 7.5, f.y - hop - 12, 2.7, 0, Math.PI * 2);
+    ctx.arc(f.x + 7.5, f.y - hop - 12, 2.7, 0, Math.PI * 2);
     ctx.fill();
     if (f.gifted) {
       ctx.fillStyle = '#fff';
-      ctx.font = 'bold 9px sans-serif';
+      ctx.font = 'bold 13px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('★', f.x, f.y - hop - 16);
+      ctx.fillText('★', f.x, f.y - hop - 24);
     }
   }
 

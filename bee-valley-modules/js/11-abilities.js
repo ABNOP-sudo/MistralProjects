@@ -55,7 +55,7 @@ function updateFrogs(dt) {
       f.tx = f.x; f.ty = f.y;
       const pf = playerField();
       const pool = pf ? flowers.filter(fl => fl.field === pf.id) : flowers;
-      if (pool.length && Math.random() < 0.8) {
+      if (pool.length && Math.random() < 0.5) {
         const fl = pool[Math.floor(Math.random() * pool.length)];
         f.tx = fl.x; f.ty = fl.y;
       } else {
@@ -71,7 +71,7 @@ function updateFrogs(dt) {
 
     f.actT -= dt;
     if (f.actT <= 0) {
-      f.actT = 1.2;
+      f.actT = 2.0;
       let best = null, bd = 100 * 100;
       for (const tk of tokens) {
         const d = (tk.x - f.x) * (tk.x - f.x) + (tk.y - f.y) * (tk.y - f.y);
@@ -186,7 +186,7 @@ function updateFuzzBombs(dt) {
     // пуховая бомбочка лопает пузыри
     for (let j = bubbles.length - 1; j >= 0; j--) {
       const bub = bubbles[j];
-      if (Math.hypot(bub.x - b.x, bub.y - b.y) < 24) {
+      if (Math.hypot(bub.x - b.x, bub.y - b.y) < 40) {
         popBubble(bub);
         bubbles.splice(j, 1);
       }

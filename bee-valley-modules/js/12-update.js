@@ -124,7 +124,7 @@ function update(dt) {
     b.ttl -= dt;
     b.t += dt;
     const dxp = player.x - b.x, dyp = player.y - b.y;
-    if (dxp * dxp + dyp * dyp < 32 * 32) {
+    if (dxp * dxp + dyp * dyp < 45 * 45) {
       popBubble(b);
       bubbles.splice(i, 1);
       continue;
