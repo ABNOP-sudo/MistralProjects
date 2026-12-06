@@ -8,6 +8,7 @@ function initInput(canvas) {
     if (k === 'b') togglePanel('shop-panel', 'tools');
     if (k === 'q') togglePanel('quests-panel');
     if (k === 'p') toggleSprinkler();
+    if (k === 'm') toggleMacro();
     if (k === 'escape') { if (spaceMode) exitSpace(); closePanels(); }
     if (k === 'n' && e.shiftKey) resetSave();
     checkQuests();
@@ -36,6 +37,12 @@ function enableTouchUI() {
   touchUI = true;
   document.body.classList.add('touch');
   if (typeof fitView === 'function') fitView();
+}
+
+function toggleMacro() {
+  macro = !macro;
+  macroTarget = null;
+  msg(macro ? '🤖 Макро включено: бродит по полю и держит сбор' : 'Макро выключено');
 }
 
 function toggleFullscreen() {
@@ -110,6 +117,7 @@ function initTouchUI(canvas) {
     if (el) el.addEventListener('touchstart', (e) => { e.preventDefault(); fn(); }, { passive: false });
   };
   tap('tbtn-fs', toggleFullscreen);
+  tap('tbtn-m', toggleMacro);
   tap('tbtn-e', () => { keys['e'] = true; setTimeout(() => { keys['e'] = false; }, 200); });
   tap('tbtn-b', () => togglePanel('shop-panel', 'tools'));
   tap('tbtn-q', () => togglePanel('quests-panel'));
@@ -140,5 +148,7 @@ function initTouchUI(canvas) {
 
   const bfs = document.getElementById('btn-fs');
   if (bfs) bfs.addEventListener('click', toggleFullscreen);
+  const bm = document.getElementById('btn-macro');
+  if (bm) bm.addEventListener('click', toggleMacro);
 }
 

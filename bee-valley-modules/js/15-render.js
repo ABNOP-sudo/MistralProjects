@@ -1146,6 +1146,17 @@ function render() {
     by += 24;
   }
 
+  // индикатор макро
+  if (macro) {
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fillRect(W - 92, 8, 84, 22);
+    ctx.fillStyle = '#7ee87e';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('🤖 МАКРО', W - 50, 24);
+    ctx.textAlign = 'left';
+  }
+
   // сообщения
   let my = H - 24;
   ctx.textAlign = 'left';

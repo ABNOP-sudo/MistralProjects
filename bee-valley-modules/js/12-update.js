@@ -10,6 +10,35 @@ function update(dt) {
   if (keys['a'] || keys['arrowleft']) ix -= 1;
   if (keys['d'] || keys['arrowright']) ix += 1;
   if (touchMove.active) { ix = touchMove.x; iy = touchMove.y; }
+
+  // макро: тупо бродит по текущему полю и держит сбор
+  if (macro && !spaceMode) {
+    macroTimer -= dt;
+    if (!macroTarget || macroTimer <= 0 || Math.hypot(player.x - macroTarget.x, player.y - macroTarget.y) < 24) {
+      macroTimer = 2.5 + Math.random() * 2.5;
+      const pf = playerField();
+      const pool = pf ? flowers.filter(fl => fl.field === pf.id) : [];
+      if (pool.length) {
+        const full = pool.filter(fl => fl.pollen > 0);
+        const src = full.length ? full : pool;
+        const fl = src[Math.floor(Math.random() * src.length)];
+        macroTarget = { x: fl.x + (Math.random() * 40 - 20), y: fl.y + (Math.random() * 40 - 20) };
+      } else {
+        const owned = FIELDS.filter(f => state.fields[f.id]);
+        if (owned.length) {
+          const f = owned[Math.floor(Math.random() * owned.length)];
+          const c = fieldCenter(f);
+          macroTarget = { x: c.x + (Math.random() * 120 - 60), y: c.y + (Math.random() * 120 - 60) };
+        }
+      }
+    }
+    if (macroTarget) {
+      const dx = macroTarget.x - player.x, dy = macroTarget.y - player.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 8) { ix = dx / d; iy = dy / d; }
+    }
+  }
+
   const hs = buffStacks('haste');
   const sp = 190 * getBoots().speed * (hs ? 1.3 + 0.1 * hs : 1) * amuletMult('speed');
   if (spaceMode) {
@@ -60,7 +89,7 @@ function update(dt) {
 
   // сбор
   state.cdTimer -= dt;
-  const gathering = (keys[' '] || mouse.down || touchGather) && !spaceMode;
+  const gathering = (keys[' '] || mouse.down || touchGather || macro) && !spaceMode;
   if (gathering && state.cdTimer <= 0) {
     state.cdTimer = getTool().cd;
     toolHit();

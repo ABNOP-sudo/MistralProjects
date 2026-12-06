@@ -11,6 +11,7 @@ let mouse = { x: 0, y: 0, down: false, worldX: 0, worldY: 0 };
 let touchMove = { active: false, x: 0, y: 0 };
 let touchGather = false;
 let touchUI = false;
+let macro = false, macroTarget = null, macroTimer = 0;
 let camera = { x: 0, y: 0 };
 let viewW = 960, viewH = 600;
 let player = { x: HIVE.x + 60, y: HIVE.y + 120, vx: 0, vy: 0, dir: 1, anim: 0 };
