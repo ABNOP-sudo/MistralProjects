@@ -75,7 +75,7 @@ if (typeof module !== 'undefined' && module.exports) {
     saveGame, readSlot, loadSlot, switchSlot, deleteSlot, describeSave, migrateLegacySave, resetSave,
     HIVE_SLOT_COST, buyHiveSlot, beeMaxEnergy, newPolarQuest, checkPolarQuests, polarPowerBonus, POLAR_TYPES,
     getBag, buyAmulet,
-    AMULET_STATS, AMULET_TIERS, AMULET_KINDS, amuletPrice, rollAmulet, amuletStat, amuletMult, amuletName,
+    AMULET_STATS, AMULET_TIERS, AMULET_KINDS, amuletPrice, rollAmulet, amuletStat, amuletMult, amuletName, amuletColor,
     openAmuletCompare, replaceAmulet, keepAmulet,
     getPendingAmulet: () => pendingAmulet,
     initBoss, updateBoss, killBoss, bossMaxHp, getBoss: () => boss,

@@ -19,6 +19,13 @@ function amuletName(a) {
   return AMULET_TIERS.find(t => t.id === a.tier).name + ' ' + k.name.toLowerCase();
 }
 
+// цвет амулета: у Звёздного — цвет тира, у Лунного и Жучего тиров нет
+function amuletColor(a) {
+  if (a.kind === 'beetle') return '#7a3fb0';
+  const t = AMULET_TIERS.find(x => x.id === a.tier);
+  return t ? t.color : '#cfd8ea';
+}
+
 function amuletStatsText(a) {
   return Object.keys(a.stats).map(k => AMULET_STATS[k].name + ' +' + a.stats[k] + '%').join(', ');
 }

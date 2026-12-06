@@ -15,7 +15,7 @@ function renderAmuletCompare() {
   const { kind, amulet } = pendingAmulet;
   const old = state.amulets[kind];
   const isNewBeetle = kind === 'beetle';
-  const newColor = isNewBeetle ? '#7a3fb0' : AMULET_TIERS.find(t => t.id === amulet.tier).color;
+  const newColor = amuletColor(amulet);
   const newTitle = isNewBeetle ? 'Новый: Амулет Королевского жука' : 'Новый: ' + amuletName(amulet);
   let html = '<h3 style="color:' + newColor + '">' + newTitle + '</h3>';
   html += '<table class="amulet-table"><tr><th>Стат</th><th>Старый</th><th>Новый</th></tr>';
@@ -91,7 +91,7 @@ function renderShop() {
     for (const kind of Object.keys(AMULET_KINDS)) {
       const a = state.amulets[kind];
       if (a) {
-        html += '<div class="shop-row"><div><b style="color:' + (kind === 'beetle' ? '#7a3fb0' : AMULET_TIERS.find(t => t.id === a.tier).color) + '">' + amuletName(a) + '</b><div class="muted">' + amuletStatsText(a) + '</div></div></div>';
+        html += '<div class="shop-row"><div><b style="color:' + amuletColor(a) + '">' + amuletName(a) + '</b><div class="muted">' + amuletStatsText(a) + '</div></div></div>';
       } else {
         html += '<div class="shop-row"><div><b>' + AMULET_KINDS[kind].name + '</b><div class="muted">не надет' + (kind === 'beetle' ? ' — шанс 1/7 с Королевского жука' : ' — купите в космосе (Лунный генератор / Звёздный алтарь)') + '</div></div></div>';
       }
