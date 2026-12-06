@@ -26,8 +26,9 @@
     height: auto;
     touch-action: none;
   }
-  #touch-ui { display: none; }
+  #touch-ui { display: none; position: absolute; inset: 0; pointer-events: none; z-index: 8; }
   body.touch #touch-ui { display: block; }
+  #joy, .tcol, #tbtn-gather { pointer-events: auto; }
   #joy {
     position: absolute; left: 18px; bottom: 18px;
     width: 120px; height: 120px; border-radius: 50%;
@@ -65,6 +66,26 @@
     .toolbar button { padding: 6px 9px; font-size: 11px; }
     h1 { font-size: 16px; }
     .help { display: none; }
+  }
+  .wrap:fullscreen, .wrap:-webkit-full-screen {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    background: #101a12;
+  }
+  .wrap:fullscreen #gameCanvas, .wrap:-webkit-full-screen #gameCanvas {
+    max-width: 100%; max-height: 100%; width: auto; height: auto;
+    border: none; border-radius: 0;
+  }
+  @media (max-height: 540px) {
+    #joy { width: 92px; height: 92px; left: 14px; bottom: 14px; }
+    #joy-knob { width: 38px; height: 38px; left: 27px; top: 27px; }
+    #tbtn-gather { width: 62px; height: 62px; right: 14px; bottom: 16px; font-size: 24px; }
+    .tcol { right: 14px; bottom: 86px; gap: 6px; }
+    .tcol button { width: 46px; height: 36px; font-size: 15px; }
+  }
+  @media (max-width: 540px) and (orientation: portrait) {
+    #joy { width: 110px; height: 110px; }
+    #tbtn-gather { width: 70px; height: 70px; font-size: 27px; }
   }
   .toolbar { margin: 8px 0; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
   .toolbar button, .panel button {
@@ -113,17 +134,19 @@
     <button id="btn-quests">📜 Квесты (Q)</button>
     <button id="btn-saves">💾 Сейвы</button>
     <button id="btn-touch">📱 Управление</button>
+    <button id="btn-fs">⛶ Полный экран</button>
     <button id="btn-reset" class="alt">🔄 Заново</button>
   </div>
   <div class="help">
     WASD / стрелки — движение · <b>Пробел</b> или ЛКМ — сбор пыльцы · <b>E</b> у улья — конвертировать в мёд · B — магазин · Q — квесты · <b>P</b> — поставить/поднять поливалку · Esc — закрыть<br>
-    📱 На телефоне: джойстик слева · 🐝 — собирать (или держи палец на экране) · E — действие · 🛒/📜/💧 — панели · ✕ — закрыть
+    📱 На телефоне: джойстик слева · 🐝 — собирать (или держи палец на экране) · E — действие · 🛒/📜/💧 — панели · ⛶ — полный экран · ✕ — закрыть
   </div>
   <div class="wrap">
     <canvas id="gameCanvas" width="960" height="600"></canvas>
     <div id="touch-ui">
       <div id="joy"><div id="joy-knob"></div></div>
       <div class="tcol">
+        <button id="tbtn-fs">⛶</button>
         <button id="tbtn-e">E</button>
         <button id="tbtn-b">🛒</button>
         <button id="tbtn-q">📜</button>
@@ -152,23 +175,23 @@
       <div id="amulet-body"></div>
     </div>
   </div>
-  <script src="js/01-data.js?v=20261206b"></script>
-  <script src="js/02-state.js?v=20261206b"></script>
-  <script src="js/03-world.js?v=20261206b"></script>
-  <script src="js/04-helpers.js?v=20261206b"></script>
-  <script src="js/05-amulets.js?v=20261206b"></script>
-  <script src="js/06-gather.js?v=20261206b"></script>
-  <script src="js/07-bees.js?v=20261206b"></script>
-  <script src="js/08-mobs.js?v=20261206b"></script>
-  <script src="js/09-space.js?v=20261206b"></script>
-  <script src="js/10-sprinklers.js?v=20261206b"></script>
-  <script src="js/11-abilities.js?v=20261206b"></script>
-  <script src="js/12-update.js?v=20261206b"></script>
-  <script src="js/13-save.js?v=20261206b"></script>
-  <script src="js/14-progress.js?v=20261206b"></script>
-  <script src="js/15-render.js?v=20261206b"></script>
-  <script src="js/16-ui.js?v=20261206b"></script>
-  <script src="js/17-input.js?v=20261206b"></script>
-  <script src="js/18-main.js?v=20261206b"></script>
+  <script src="js/01-data.js?v=20261206c"></script>
+  <script src="js/02-state.js?v=20261206c"></script>
+  <script src="js/03-world.js?v=20261206c"></script>
+  <script src="js/04-helpers.js?v=20261206c"></script>
+  <script src="js/05-amulets.js?v=20261206c"></script>
+  <script src="js/06-gather.js?v=20261206c"></script>
+  <script src="js/07-bees.js?v=20261206c"></script>
+  <script src="js/08-mobs.js?v=20261206c"></script>
+  <script src="js/09-space.js?v=20261206c"></script>
+  <script src="js/10-sprinklers.js?v=20261206c"></script>
+  <script src="js/11-abilities.js?v=20261206c"></script>
+  <script src="js/12-update.js?v=20261206c"></script>
+  <script src="js/13-save.js?v=20261206c"></script>
+  <script src="js/14-progress.js?v=20261206c"></script>
+  <script src="js/15-render.js?v=20261206c"></script>
+  <script src="js/16-ui.js?v=20261206c"></script>
+  <script src="js/17-input.js?v=20261206c"></script>
+  <script src="js/18-main.js?v=20261206c"></script>
 </body>
 </html>

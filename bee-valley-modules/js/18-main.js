@@ -90,6 +90,7 @@ if (typeof module !== 'undefined' && module.exports) {
     getMobs: () => mobs,
     getTouchMove: () => touchMove, setTouchMove: (x, y, active) => { touchMove.x = x; touchMove.y = y; touchMove.active = !!active; },
     setTouchGather: (v) => { touchGather = !!v; }, isTouchUI: () => touchUI,
+    toggleFullscreen,
     getTokens: () => tokens,
     getFlowers: () => flowers,
     msg,

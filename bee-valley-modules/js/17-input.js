@@ -35,21 +35,45 @@ function enableTouchUI() {
   document.body.classList.add('touch');
 }
 
+function toggleFullscreen() {
+  if (typeof document === 'undefined') return;
+  const doc = document;
+  const active = doc.fullscreenElement || doc.webkitFullscreenElement;
+  if (!active) {
+    const el = doc.documentElement;
+    const req = el && (el.requestFullscreen || el.webkitRequestFullscreen || el.webkitRequestFullScreen);
+    if (req) {
+      try { req.call(el); } catch (e) { msg('Полноэкранный режим недоступен'); }
+    } else {
+      msg('Полноэкранный режим не поддерживается — добавь игру на главный экран');
+    }
+  } else {
+    const ex = doc.exitFullscreen || doc.webkitExitFullscreen || doc.webkitCancelFullScreen;
+    if (ex) ex.call(doc);
+  }
+}
+
 function initTouchUI(canvas) {
 
   const joy = document.getElementById('joy');
   const knob = document.getElementById('joy-knob');
   if (joy && knob) {
-    const R = 50, DEAD = 0.25;
+    const DEAD = 0.25;
     let joyId = null;
+    const place = (dx, dy) => {
+      const r = joy.getBoundingClientRect();
+      const kw = knob.offsetWidth || 50;
+      knob.style.left = ((r.width - kw) / 2 + dx) + 'px';
+      knob.style.top = ((r.height - kw) / 2 + dy) + 'px';
+    };
     const applyTouch = (t) => {
       const r = joy.getBoundingClientRect();
+      const R = Math.max(20, joy.clientWidth / 2 - 10);
       let dx = t.clientX - (r.left + r.width / 2);
       let dy = t.clientY - (r.top + r.height / 2);
       const d = Math.hypot(dx, dy);
       if (d > R) { dx = (dx / d) * R; dy = (dy / d) * R; }
-      knob.style.left = (35 + dx) + 'px';
-      knob.style.top = (35 + dy) + 'px';
+      place(dx, dy);
       const nx = dx / R, ny = dy / R;
       if (Math.hypot(nx, ny) < DEAD) {
         touchMove.active = false; touchMove.x = 0; touchMove.y = 0;
@@ -60,7 +84,7 @@ function initTouchUI(canvas) {
     const resetJoy = () => {
       joyId = null;
       touchMove.active = false; touchMove.x = 0; touchMove.y = 0;
-      knob.style.left = '35px'; knob.style.top = '35px';
+      place(0, 0);
     };
     joy.addEventListener('touchstart', (e) => { e.preventDefault(); joyId = e.changedTouches[0].identifier; applyTouch(e.changedTouches[0]); }, { passive: false });
     joy.addEventListener('touchmove', (e) => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === joyId) applyTouch(t); }, { passive: false });
@@ -82,6 +106,7 @@ function initTouchUI(canvas) {
     const el = document.getElementById(id);
     if (el) el.addEventListener('touchstart', (e) => { e.preventDefault(); fn(); }, { passive: false });
   };
+  tap('tbtn-fs', toggleFullscreen);
   tap('tbtn-e', () => { keys['e'] = true; setTimeout(() => { keys['e'] = false; }, 200); });
   tap('tbtn-b', () => togglePanel('shop-panel', 'tools'));
   tap('tbtn-q', () => togglePanel('quests-panel'));
@@ -103,5 +128,8 @@ function initTouchUI(canvas) {
     try { localStorage.setItem('beeValleyTouchUI', on ? 'on' : 'off'); } catch (e) {}
     msg(on ? 'Сенсорное управление включено' : 'Сенсорное управление выключено');
   });
+
+  const bfs = document.getElementById('btn-fs');
+  if (bfs) bfs.addEventListener('click', toggleFullscreen);
 }
 
