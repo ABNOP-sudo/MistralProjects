@@ -51,11 +51,11 @@ const BEES = {
   baby:     { name: 'Пчела-малышка',    rarity: 'legendary', color: 'white', gather: 6,  speed: 110, energy: 140, ability: { token: 'love',       cd: 16, label: 'Любовь' } },
   buoyant:  { name: 'Пловчиха',         rarity: 'mythic',    color: 'blue',  gather: 8,  speed: 110, energy: 165, ability: { token: 'inflate_balloons', cd: 18, label: 'Шарики' } },
   diamond:  { name: 'Бриллиантовая пчела', rarity: 'legendary', color: 'blue', gather: 6, speed: 110, energy: 140, ability: { token: 'pollen_big', cd: 13, label: 'Грани' } },
-  fuzzy:    { name: 'Пушистая пчела',   rarity: 'mythic',    color: 'white', gather: 8,  speed: 100, energy: 165, ability: { token: 'white_boost',cd: 12, label: 'Пух' } },
+  fuzzy:    { name: 'Пушистая пчела',   rarity: 'mythic',    color: 'white', gather: 8,  speed: 100, energy: 165, ability: { token: 'fuzz_bombs', cd: 20, label: 'Пуховые бомбочки' }, ability2: { token: 'pollen_haze', cd: 40, giftedOnly: true, label: 'Пыльцевая дымка' }, passive: { kind: 'fuzzy_coat', chance: 0.10 } },
   precise:  { name: 'Точная пчела',     rarity: 'mythic',    color: 'red',   gather: 8,  speed: 115, energy: 165, ability: { token: 'target_practice', cd: 14, label: 'Мишани' } },
   spicy:    { name: 'Пряная пчела',     rarity: 'mythic',    color: 'red',   gather: 8,  speed: 115, energy: 165, ability: { token: 'red_boost',  cd: 10, label: 'Специи' } },
   tadpole:  { name: 'Пчела-головастик', rarity: 'mythic',    color: 'blue',  gather: 8,  speed: 110, energy: 165, ability: { token: 'summon_frog',    cd: 20, label: 'Призыв лягушки' }, passive: { kind: 'bubble', chance: 0.15 } },
-  vector:   { name: 'Пчела-вектор',     rarity: 'mythic',    color: 'white', gather: 8,  speed: 120, energy: 165, ability: { token: 'pollen_mark', cd: 18, label: 'Метка+' }, ability2: { token: 'mark_surge', cd: 24, giftedOnly: true, label: 'Волна меток' } },
+  vector:   { name: 'Пчела-вектор',     rarity: 'mythic',    color: 'white', gather: 8,  speed: 120, energy: 165, ability: { token: 'pollen_mark', cd: 18, label: 'Метка+' }, ability2: { token: 'triangulate', cd: 20, label: 'Триангуляция' }, ability3: { token: 'mark_surge', cd: 24, giftedOnly: true, label: 'Волна меток' } },
   vicious:  { name: 'Свирепая пчела',   rarity: 'mythic',    color: 'blue',  gather: 8,  speed: 120, energy: 165, ability: { token: 'pollen_big', cd: 12, label: 'Шипы' } },
 
   digital:  { name: 'Цифровая пчела',   rarity: 'mythic',    color: 'white', gather: 9,  speed: 120, energy: 170, ability: { token: 'big_bomb',   cd: 10, label: 'Кибербомба' } },
@@ -91,6 +91,9 @@ const TOKENS = {
   pollen_mark: { name: 'Пыльцевая метка', color: '#b6ff7e', icon: '✿' },
   honey_mark: { name: 'Медовая метка', color: '#ffd94d', icon: '⬡' },
   mark_surge: { name: 'Волна меток', color: '#c86bff', icon: '≈' },
+  fuzz_bombs: { name: 'Пуховые бомбочки', color: '#f4f4f4', icon: '◍' },
+  pollen_haze: { name: 'Пыльцевая дымка', color: '#fff6a8', icon: '☁' },
+  triangulate: { name: 'Триангуляция', color: '#c8b4ff', icon: '△' },
 };
 
 // ---------------- Инструменты ----------------
@@ -257,9 +260,10 @@ function beeGather(bee) {
 
 function spawnAbilityTokens(bee, def, x, y) {
   spawnToken(def.ability.token, x, y, undefined, bee.id, bee.gifted);
-  const a2 = def.ability2;
-  if (a2 && (!a2.giftedOnly || bee.gifted)) {
-    spawnToken(a2.token, x + (Math.random() - 0.5) * 30, y + (Math.random() - 0.5) * 30, undefined, bee.id, bee.gifted);
+  for (const a of [def.ability2, def.ability3]) {
+    if (a && (!a.giftedOnly || bee.gifted)) {
+      spawnToken(a.token, x + (Math.random() - 0.5) * 30, y + (Math.random() - 0.5) * 30, undefined, bee.id, bee.gifted);
+    }
   }
 }
 
@@ -293,6 +297,9 @@ let balloons = [];
 let marks = [];
 let markLinkIdx = 0;
 let markLinkTimer = 0;
+let fuzzBombs = [];
+let hazes = [];
+let triangles = [];
 
 function fieldCenter(f) { return { x: f.x + FIELD_W / 2, y: f.y + FIELD_H / 2 }; }
 
@@ -399,6 +406,7 @@ const BUFFS = {
   precision:   { dur: 60, cap: 10 },
   precise_mark:{ dur: 60, cap: 3 },
   balloon_aura:{ dur: 10, cap: 10 },
+  bomb_combo:  { dur: 5, cap: 5 },
 };
 
 function addBuff(name) {
@@ -634,6 +642,35 @@ function applyToken(tk) {
       if (total > 0) msg('Волна меток: +' + fmt(total) + ' пыльцы, метки продлены');
       break;
     }
+    case 'fuzz_bombs': {
+      const n = 2;
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2;
+        fuzzBombs.push({
+          x: tk.x + Math.cos(a) * 30, y: tk.y + Math.sin(a) * 30,
+          vx: Math.cos(a) * 60, vy: Math.sin(a) * 60,
+          t: 0, ttl: 8, phase: Math.random() * 10,
+        });
+      }
+      break;
+    }
+    case 'pollen_haze': {
+      const pf = playerField();
+      hazes.push({ x: pf ? pf.x + FIELD_W / 2 : player.x, y: pf ? pf.y + FIELD_H / 2 : player.y, r: 160, t: 0, ttl: 30, tick: 0 });
+      break;
+    }
+    case 'triangulate': {
+      const bee = state.bees.find(b2 => b2.id === tk.src) || state.bees[0];
+      if (bee) {
+        triangles.push({
+          x1: tk.x, y1: tk.y,
+          x2: player.x, y2: player.y,
+          x3: bee.x, y3: bee.y,
+          t: 0, ttl: 3,
+        });
+      }
+      break;
+    }
     case 'inflate_balloons': {
       const gold = Math.random() < (tk.gifted ? 0.25 : 0.05);
       const cap = getBag().cap * (gold ? 0.75 : 0.5);
@@ -656,6 +693,7 @@ function bomb(cx, cy, radius, colorFilter) {
     if (!state.fields[f.id]) continue;
     if (colorFilter && fl.color !== colorFilter) continue;
     let amount = Math.max(1, Math.floor(fl.pollen * 0.5)) * flowerBoost(fl.color);
+    amount *= 1 + 0.1 * buffStacks('bomb_combo');
     const got = addPollen(Math.min(amount, fl.pollen), fl.color, fl.x, fl.y);
     fl.pollen -= got;
   }
@@ -727,6 +765,9 @@ function updateBee(bee, dt) {
           if (def.passive && def.passive.kind === 'bubble' && Math.random() < def.passive.chance * (bee.gifted ? 1.5 : 1)) {
             bubbles.push({ x: t.x, y: t.y, ttl: 8, t: 0 });
           }
+          if (def.passive && def.passive.kind === 'fuzzy_coat' && Math.random() < def.passive.chance) {
+            pollinateFlowers(bee.x, bee.y, bee.gifted ? 9 : 5);
+          }
           if (bee.abilityTimer <= 0) {
             bee.abilityTimer = beeCd(bee);
             spawnAbilityTokens(bee, def, bee.x + (Math.random() - 0.5) * 40, bee.y + (Math.random() - 0.5) * 40);
@@ -740,20 +781,19 @@ function updateBee(bee, dt) {
       if (d > 90) { bee.x += (dx / d) * speed * dt; bee.y += (dy / d) * speed * dt; }
     }
   } else if (bee.state === 'link') {
-    // ссылка конвертации из медовой метки: летит к улью, конвертирует часть сумки, возвращается
-    const dx = HIVE.x - bee.x, dy = HIVE.y - bee.y;
-    const d = Math.hypot(dx, dy);
-    if (d > 16) {
-      bee.x += (dx / d) * speed * 1.5 * dt;
-      bee.y += (dy / d) * speed * 1.5 * dt;
-    } else {
+    // ссылка конвертации из медовой метки: пчела конвертирует пыльцу ПРЯМО НА ПОЛЕ, не летя в улей
+    bee.linkT = (bee.linkT || 1.2) - dt;
+    const pdx = player.x - bee.x, pdy = player.y - bee.y;
+    const pd = Math.hypot(pdx, pdy);
+    if (pd > 110) { bee.x += (pdx / pd) * speed * 1.2 * dt; bee.y += (pdy / pd) * speed * 1.2 * dt; }
+    if (bee.linkT <= 0) {
       const hs = honeyMarkStacks();
       const chunk = Math.min(state.pollen, Math.max(20, state.pollen * 0.3));
       if (chunk > 0) {
         state.pollen -= chunk;
         addHoney(chunk * honeyPerPollen() * (1 + 0.25 * hs));
-        spawnParticles(HIVE.x, HIVE.y - 20, '#ffb84d', 6);
-        spawnParticles(bee.x, bee.y, '#ffb84d', 4);
+        spawnParticles(bee.x, bee.y, '#ffb84d', 6);
+        spawnParticles(player.x, player.y - 20, '#ffb84d', 3);
       }
       bee.state = 'gather';
       bee.target = null;
@@ -996,8 +1036,172 @@ function updateMarks(dt) {
       while (linked < links && guard++ < 24) {
         const bee = state.bees[markLinkIdx++ % state.bees.length];
         if (!bee) break;
-        if (bee.state === 'gather' || bee.state === 'idle') { bee.state = 'link'; bee.target = null; linked++; }
+        if (bee.state === 'gather' || bee.state === 'idle') { bee.state = 'link'; bee.target = null; bee.linkT = 1.2 + Math.random() * 0.6; linked++; }
       }
+    }
+  }
+}
+
+// ---------------- Пушистая пчела: пуховые бомбочки, дымка, Fuzzy Coat ----------------
+
+function pollinateFlowers(x, y, count) {
+  let n = 0;
+  for (const fl of flowers) {
+    if (n >= count) break;
+    const dx = fl.x - x, dy = fl.y - y;
+    if (dx * dx + dy * dy > 120 * 120) continue;
+    if (fl.pollen >= fl.max) continue;
+    fl.pollen = fl.max;
+    n++;
+    spawnParticles(fl.x, fl.y, '#fff6c9', 3);
+  }
+  return n;
+}
+
+function updateFuzzBombs(dt) {
+  for (let i = fuzzBombs.length - 1; i >= 0; i--) {
+    const b = fuzzBombs[i];
+    b.t += dt;
+    b.ttl -= dt;
+    if (b.ttl <= 0) { fuzzBombs.splice(i, 1); continue; }
+    // кружение: бомбочки плавно заворачивают к игроку, как в оригинале
+    b.phase += dt * 3;
+    const desired = Math.atan2(player.y - b.y, player.x - b.x) + Math.sin(b.phase) * 0.6;
+    let a = Math.atan2(b.vy, b.vx);
+    let diff = desired - a;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    a += Math.max(-3 * dt, Math.min(3 * dt, diff));
+    const sp = Math.hypot(b.vx, b.vy);
+    b.vx = Math.cos(a) * sp;
+    b.vy = Math.sin(a) * sp;
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+
+    // пуховая бомбочка лопает пузыри
+    for (let j = bubbles.length - 1; j >= 0; j--) {
+      const bub = bubbles[j];
+      if (Math.hypot(bub.x - b.x, bub.y - b.y) < 24) {
+        popBubble(bub);
+        bubbles.splice(j, 1);
+      }
+    }
+
+    // касание игрока: сбор с 29 цветков + поллинация + Bomb Combo
+    if (Math.hypot(player.x - b.x, player.y - b.y) < 26) {
+      const combo = 1 + 0.1 * buffStacks('bomb_combo');
+      let n = 0;
+      for (const fl of flowers) {
+        if (n >= 29) break;
+        const dx = fl.x - b.x, dy = fl.y - b.y;
+        if (dx * dx + dy * dy > 110 * 110) continue;
+        const f = FIELDS.find(ff => ff.id === fl.field);
+        if (!state.fields[f.id]) continue;
+        if (fl.pollen <= 0) { continue; }
+        n++;
+        const amount = Math.max(1, Math.floor(fl.pollen * 0.5)) * flowerBoost(fl.color) * combo;
+        const got = addPollen(Math.min(amount, fl.pollen), fl.color, fl.x, fl.y);
+        fl.pollen -= got;
+      }
+      pollinateFlowers(b.x, b.y, 5);
+      addBuff('bomb_combo');
+      spawnParticles(b.x, b.y, '#f4f4f4', 10);
+      msg('Пуховая бомбочка! Сбор + поллинация, Bomb Combo ×' + buffStacks('bomb_combo'));
+      fuzzBombs.splice(i, 1);
+    }
+  }
+}
+
+function updateHazes(dt) {
+  for (let i = hazes.length - 1; i >= 0; i--) {
+    const h = hazes[i];
+    h.t += dt;
+    h.ttl -= dt;
+    if (h.ttl <= 0) { hazes.splice(i, 1); continue; }
+    h.tick -= dt;
+    if (h.tick <= 0) {
+      h.tick = 1;
+      // дымка опыляет до 30 случайных цветков в радиусе
+      const inHaze = flowers.filter(fl => {
+        const dx = fl.x - h.x, dy = fl.y - h.y;
+        return dx * dx + dy * dy <= h.r * h.r && fl.pollen < fl.max;
+      });
+      for (let k = 0; k < 30 && inHaze.length > 0; k++) {
+        const fl = inHaze.splice(Math.floor(Math.random() * inHaze.length), 1)[0];
+        fl.pollen = fl.max;
+      }
+      // бомбовые токены внутри дымки срабатывают автоматически
+      for (let j = tokens.length - 1; j >= 0; j--) {
+        const tk = tokens[j];
+        if (tk.type !== 'bomb' && tk.type !== 'big_bomb' && tk.type !== 'red_bomb' && tk.type !== 'blue_bomb') continue;
+        const dx = tk.x - h.x, dy = tk.y - h.y;
+        if (dx * dx + dy * dy > h.r * h.r) continue;
+        applyToken(tk);
+        tokens.splice(j, 1);
+      }
+    }
+  }
+}
+
+// ---------------- Вектор: триангуляция ----------------
+
+function pointInTriangle(px, py, t) {
+  const s1 = (t.x2 - t.x1) * (py - t.y1) - (t.y2 - t.y1) * (px - t.x1);
+  const s2 = (t.x3 - t.x2) * (py - t.y2) - (t.y3 - t.y2) * (px - t.x2);
+  const s3 = (t.x1 - t.x3) * (py - t.y3) - (t.y1 - t.y3) * (px - t.x3);
+  const neg = (s1 < 0) || (s2 < 0) || (s3 < 0);
+  const pos = (s1 > 0) || (s2 > 0) || (s3 > 0);
+  return !(neg && pos);
+}
+
+function updateTriangles(dt) {
+  for (let i = triangles.length - 1; i >= 0; i--) {
+    const t = triangles[i];
+    t.t += dt;
+    if (t.t < t.ttl) continue;
+    triangles.splice(i, 1);
+
+    // собираем токены внутри треугольника
+    for (let j = tokens.length - 1; j >= 0; j--) {
+      const tk = tokens[j];
+      if (pointInTriangle(tk.x, tk.y, t)) {
+        applyToken(tk);
+        tokens.splice(j, 1);
+      }
+    }
+
+    // метки внутри усиливают сбор: +50% за метку; пыльцевая — ×2 белому; медовая — 50% мгновенной конвертации
+    const marksIn = marks.filter(m => pointInTriangle(m.x, m.y, t));
+    const markMult = 1 + 0.5 * marksIn.length;
+    const hasPollenMark = marksIn.some(m => m.kind === 'pollen');
+    const hasHoneyMark = marksIn.some(m => m.kind === 'honey');
+
+    let total = 0, instant = 0;
+    for (const fl of flowers) {
+      if (fl.pollen <= 0) continue;
+      if (!pointInTriangle(fl.x, fl.y, t)) continue;
+      const f = FIELDS.find(ff => ff.id === fl.field);
+      if (!state.fields[f.id]) continue;
+      let amount = 10 * flowerBoost(fl.color) * markMult;
+      if (hasPollenMark && fl.color === 'white') amount *= 2;
+      const got = Math.min(amount, fl.pollen);
+      fl.pollen -= got;
+      if (hasHoneyMark) {
+        const half = got * 0.5;
+        addHoney(half * honeyPerPollen());
+        instant += half;
+        total += got - half;
+        state.pollen = Math.min(getBag().cap, state.pollen + (got - half));
+      } else {
+        total += got;
+        state.pollen = Math.min(getBag().cap, state.pollen + got);
+      }
+      spawnParticles(fl.x, fl.y, '#c8b4ff', 2);
+    }
+    state.stats.pollenTotal += total + instant;
+    if (total + instant > 0) {
+      msg('Триангуляция: +' + fmt(total) + ' пыльцы' + (instant > 0 ? ' (+' + fmt(instant) + ' мёда мгновенно)' : '') + (marksIn.length ? ' · метки ×' + marksIn.length : ''));
+      spawnParticles((t.x1 + t.x2 + t.x3) / 3, (t.y1 + t.y2 + t.y3) / 3, '#c8b4ff', 14);
     }
   }
 }
@@ -1179,6 +1383,11 @@ function update(dt) {
 
   // метки (пыльцевые и медовые зоны)
   updateMarks(dt);
+
+  // пуховые бомбочки, дымка, триангуляция
+  updateFuzzBombs(dt);
+  updateHazes(dt);
+  updateTriangles(dt);
 
   // токены
   for (let i = tokens.length - 1; i >= 0; i--) {
@@ -1808,10 +2017,74 @@ function render() {
       if (b.state !== 'link') continue;
       ctx.beginPath();
       ctx.moveTo(b.x, b.y);
-      ctx.lineTo(HIVE.x, HIVE.y);
+      ctx.lineTo(player.x, player.y);
       ctx.stroke();
     }
     ctx.setLineDash([]);
+  }
+
+  // треугольники Вектора
+  for (const t of triangles) {
+    const blink = t.ttl - t.t < 1 && Math.floor(t.t * 5) % 2 === 0;
+    if (blink) continue;
+    ctx.beginPath();
+    ctx.moveTo(t.x1, t.y1);
+    ctx.lineTo(t.x2, t.y2);
+    ctx.lineTo(t.x3, t.y3);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(200,180,255,0.10)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(200,180,255,0.85)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    const cx3 = (t.x1 + t.x2 + t.x3) / 3, cy3 = (t.y1 + t.y2 + t.y3) / 3;
+    ctx.fillStyle = 'rgba(200,180,255,0.9)';
+    ctx.font = '11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(Math.max(0, t.ttl - t.t).toFixed(1) + 'с', cx3, cy3);
+  }
+
+  // пыльцевая дымка
+  for (const h of hazes) {
+    const pulse = 1 + 0.05 * Math.sin(h.t * 2);
+    ctx.fillStyle = 'rgba(255,246,168,0.10)';
+    ctx.beginPath();
+    ctx.arc(h.x, h.y, h.r * pulse, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,246,168,0.55)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,246,168,0.5)';
+    for (let k = 0; k < 6; k++) {
+      const a = h.t * 0.7 + k * Math.PI / 3;
+      const rr = h.r * (0.55 + 0.25 * Math.sin(h.t * 1.3 + k));
+      ctx.beginPath();
+      ctx.arc(h.x + Math.cos(a) * rr, h.y + Math.sin(a) * rr * 0.6, 6 + 2 * Math.sin(h.t + k), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // пуховые бомбочки
+  for (const b of fuzzBombs) {
+    const blink = b.ttl < 2 && Math.floor(b.t * 5) % 2 === 0;
+    if (blink) continue;
+    drawShadow(b.x, b.y + 10, 9, 3, 0.14);
+    ctx.fillStyle = 'rgba(244,244,244,0.95)';
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    for (let k = 0; k < 5; k++) {
+      const a = b.t * 2.4 + k * Math.PI * 2 / 5;
+      ctx.beginPath();
+      ctx.arc(b.x + Math.cos(a) * 12, b.y + Math.sin(a) * 12, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = 'rgba(200,200,190,0.7)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, 10, 0, Math.PI * 2);
+    ctx.stroke();
   }
 
   // пузыри
@@ -2363,6 +2636,8 @@ if (typeof module !== 'undefined' && module.exports) {
     updateTargets, updateFrogs, getTargets: () => targets, getFrogs: () => frogs,
     updateBalloons, getBalloons: () => balloons,
     updateMarks, getMarks: () => marks, pollenMarkStacks, honeyMarkStacks,
+    updateFuzzBombs, updateHazes, updateTriangles, pollinateFlowers, pointInTriangle,
+    getFuzzBombs: () => fuzzBombs, getHazes: () => hazes, getTriangles: () => triangles,
     icRed, icBlue, honeyPerPollen,
     saveGame, readSlot, loadSlot, switchSlot, deleteSlot, describeSave, migrateLegacySave, resetSave,
     getActiveSlot: () => activeSlot, setActiveSlot: (n) => { activeSlot = n; },
