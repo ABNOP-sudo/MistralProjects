@@ -1110,48 +1110,117 @@ function update(dt) {
   if (saveTimer > 5) { saveTimer = 0; saveGame(); }
 }
 
-// ---------------- Сохранение ----------------
-const SAVE_KEY = 'beeValleySaveV1';
+// ---------------- Сохранение (3 слота) ----------------
+const SLOT_COUNT = 3;
+const LEGACY_SAVE_KEY = 'beeValleySaveV1';
+let activeSlot = 1;
+
+function slotKey(n) { return 'beeValleySaveV1_slot' + n; }
+
+function snapshotData() {
+  return {
+    honey: state.honey, pollen: state.pollen,
+    tool: state.tool, bag: state.bag, boots: state.boots, hat: state.hat,
+    eggs: state.eggs,
+    bees: state.bees.map(b => ({ id: b.id, gifted: b.gifted })),
+    fields: state.fields,
+    sprinkler: state.sprinkler,
+    placedSprinklers: state.placedSprinklers,
+    // [IC] ic: state.ic,
+    quest: state.quest,
+    stats: state.stats,
+  };
+}
+
+function describeSave(s) {
+  const bees = s.bees || [];
+  const gifted = bees.filter(b => b.gifted).length;
+  const fields = Object.values(s.fields || {}).filter(Boolean).length;
+  const totalFields = FIELDS.length;
+  const d = new Date(s.meta && s.meta.savedAt ? s.meta.savedAt : Date.now());
+  const dd = String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  return 'Мёд: ' + fmt(s.honey || 0) + ' · Пчёл: ' + bees.length + (gifted ? ' (' + gifted + '\u2605)' : '') + ' · Поля: ' + fields + '/' + totalFields + ' · ' + dd;
+}
+
+function readSlot(n) {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem(slotKey(n));
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch (e) { return null; }
+}
 
 function saveGame() {
   try {
     if (typeof localStorage === 'undefined') return;
-    localStorage.setItem(SAVE_KEY, JSON.stringify({
-      honey: state.honey, pollen: state.pollen,
-      tool: state.tool, bag: state.bag, boots: state.boots, hat: state.hat,
-      eggs: state.eggs,
-      bees: state.bees.map(b => ({ id: b.id, gifted: b.gifted })),
-      fields: state.fields,
-      sprinkler: state.sprinkler,
-      placedSprinklers: state.placedSprinklers,
-      // [IC] ic: state.ic,
-      quest: state.quest,
-      stats: state.stats,
-    }));
+    const data = snapshotData();
+    data.meta = { savedAt: Date.now(), desc: describeSave(data) };
+    localStorage.setItem(slotKey(activeSlot), JSON.stringify(data));
   } catch (e) { /* приватный режим — просто играем без сохранения */ }
 }
 
-function loadGame() {
+function loadSlot(n) {
+  const s = readSlot(n);
+  activeSlot = n;
+  if (!s) {
+    state = newState();
+    initFlowers();
+    initMobs();
+    return false;
+  }
+  const fresh = newState();
+  state = Object.assign(fresh, s);
+  state.stats = Object.assign(fresh.stats, s.stats || {});
+  state.buffs = {};
+  state.bees = (s.bees || []).map(b => newBee(b.id, b.gifted));
+  initFlowers();
+  initMobs();
+  return true;
+}
+
+function switchSlot(n) {
+  if (n === activeSlot) { msg('Этот слот уже активен'); return; }
+  saveGame();
+  const loaded = loadSlot(n);
+  try { localStorage.setItem('beeValleyActiveSlot', String(n)); } catch (e) {}
+  msg(loaded ? 'Загружен слот ' + n : 'Слот ' + n + ' пуст — начата новая игра');
+  if (typeof document !== 'undefined') closePanels();
+}
+
+function deleteSlot(n) {
+  try { if (typeof localStorage !== 'undefined') localStorage.removeItem(slotKey(n)); } catch (e) {}
+  if (n === activeSlot) {
+    state = newState();
+    state.bees.push(newBee('basic', false));
+    initFlowers();
+    initMobs();
+    msg('Слот ' + n + ' удалён — начата новая игра');
+  } else {
+    msg('Слот ' + n + ' удалён');
+  }
+}
+
+function migrateLegacySave() {
   try {
-    if (typeof localStorage === 'undefined') return false;
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return false;
+    if (typeof localStorage === 'undefined') return;
+    for (let i = 1; i <= SLOT_COUNT; i++) {
+      if (localStorage.getItem(slotKey(i))) return; // слоты уже есть — миграция не нужна
+    }
+    const raw = localStorage.getItem(LEGACY_SAVE_KEY);
+    if (!raw) return;
     const s = JSON.parse(raw);
-    const fresh = newState();
-    state = Object.assign(fresh, s);
-    state.stats = Object.assign(fresh.stats, s.stats || {});
-    state.buffs = {};
-    state.bees = (s.bees || []).map(b => newBee(b.id, b.gifted));
-    return true;
-  } catch (e) { return false; }
+    s.meta = { savedAt: Date.now(), desc: describeSave(s) };
+    localStorage.setItem(slotKey(1), JSON.stringify(s));
+  } catch (e) {}
 }
 
 function resetSave() {
-  try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+  try { if (typeof localStorage !== 'undefined') localStorage.removeItem(slotKey(activeSlot)); } catch (e) {}
   state = newState();
   initFlowers();
   initMobs();
-  msg('Новая игра начата!');
+  msg('Новая игра начата (слот ' + activeSlot + ')!');
 }
 
 // ---------------- Вылупление ----------------
@@ -1992,15 +2061,57 @@ function togglePanel(id, tab) {
     if (tab) document.getElementById('shop-body').dataset.tab = tab;
     renderShop();
     renderQuests();
+    if (id === 'saves-panel') renderSaves();
   }
 }
 
 function closePanels() {
-  for (const pid of ['shop-panel', 'quests-panel']) {
+  for (const pid of ['shop-panel', 'quests-panel', 'saves-panel']) {
     const p = document.getElementById(pid);
+    if (!p) continue;
     p.dataset.hidden = '1';
     p.style.display = 'none';
   }
+}
+
+// ---------------- Панель слотов сохранений ----------------
+function renderSaves() {
+  const body = document.getElementById('saves-body');
+  let html = '<h3>💾 Слоты сохранений</h3>';
+  html += '<div class="muted">Автосохранение каждые 5с идёт в активный слот. Переключение слота сначала сохраняет текущую игру.</div>';
+  for (let i = 1; i <= SLOT_COUNT; i++) {
+    const s = readSlot(i);
+    const active = i === activeSlot;
+    html += '<div class="quest' + (active ? ' active' : '') + '">';
+    html += '<b>Слот ' + i + (active ? ' — активный' : '') + '</b>';
+    if (s) {
+      html += '<div class="muted">' + describeSave(s) + '</div>';
+    } else {
+      html += '<div class="muted">Пустой слот — начните здесь новую игру</div>';
+    }
+    html += '<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">';
+    if (!active) html += '<button data-slot="' + i + '" data-act="play">▶ Играть</button>';
+    html += '<button data-slot="' + i + '" data-act="save">💾 Сохранить сюда</button>';
+    if (s) html += '<button class="alt" data-slot="' + i + '" data-act="delete">🗑 Удалить</button>';
+    html += '</div></div>';
+  }
+  body.innerHTML = html;
+  body.querySelectorAll('button[data-slot]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const n = parseInt(btn.dataset.slot, 10);
+      const act = btn.dataset.act;
+      if (act === 'play') switchSlot(n);
+      else if (act === 'save') {
+        activeSlot = n;
+        saveGame();
+        try { localStorage.setItem('beeValleyActiveSlot', String(n)); } catch (e) {}
+        msg('Игра сохранена в слот ' + n + ' — теперь он активный');
+        renderSaves();
+      } else if (act === 'delete') {
+        if (confirm('Удалить слот ' + n + '?')) { deleteSlot(n); renderSaves(); }
+      }
+    });
+  });
 }
 
 // ---------------- Ввод ----------------
@@ -2035,7 +2146,10 @@ function initInput(canvas) {
 function init() {
   canvasEl = document.getElementById('gameCanvas');
   ctx = canvasEl.getContext('2d');
-  loadGame();
+  migrateLegacySave();
+  try { activeSlot = parseInt(localStorage.getItem('beeValleyActiveSlot') || '1', 10) || 1; } catch (e) {}
+  if (activeSlot < 1 || activeSlot > SLOT_COUNT) activeSlot = 1;
+  loadSlot(activeSlot);
   initFlowers();
   initMobs();
   makeGrassPattern();
@@ -2052,6 +2166,7 @@ function init() {
   document.getElementById('btn-gear').addEventListener('click', () => togglePanel('shop-panel', 'gear'));
   document.getElementById('btn-sprinklers').addEventListener('click', () => togglePanel('shop-panel', 'sprinklers'));
   document.getElementById('btn-quests').addEventListener('click', () => togglePanel('quests-panel'));
+  document.getElementById('btn-saves').addEventListener('click', () => togglePanel('saves-panel'));
   document.getElementById('btn-reset').addEventListener('click', () => {
     if (confirm('Начать заново? Весь прогресс будет удалён.')) resetSave();
   });
@@ -2093,6 +2208,8 @@ if (typeof module !== 'undefined' && module.exports) {
     updateTargets, updateFrogs, getTargets: () => targets, getFrogs: () => frogs,
     updateBalloons, getBalloons: () => balloons,
     icRed, icBlue, honeyPerPollen,
+    saveGame, readSlot, loadSlot, switchSlot, deleteSlot, describeSave, migrateLegacySave, resetSave,
+    getActiveSlot: () => activeSlot, setActiveSlot: (n) => { activeSlot = n; },
     bomb, addPollen, hatchEgg, newBee, initFlowers, initMobs, killMob,
     getState: () => state,
     setState: (s) => { state = s; },
