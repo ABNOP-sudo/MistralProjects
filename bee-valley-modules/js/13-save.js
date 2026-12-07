@@ -10,6 +10,7 @@ function snapshotData() {
   return {
     honey: state.honey, pollen: state.pollen,
     tool: state.tool, bag: state.bag, boots: state.boots, hat: state.hat,
+    hatsOwned: state.hatsOwned,
     guards: state.guards,
     eggs: state.eggs,
     bees: state.bees.map(b => ({ id: b.id, gifted: b.gifted })),
@@ -86,6 +87,15 @@ function loadSlot(n) {
     ? { id: s.crafting.id, left: Math.max(0, Number(s.crafting.left) || 0) }
     : null;
   state.hatchEgg = EGGS.some(e => e.id === s.hatchEgg) ? s.hatchEgg : null;
+  // шляпы: владение отдельно от надетой; старые сейвы — прогрессия без цветных масок + надетая
+  if (!Array.isArray(s.hatsOwned)) {
+    const hi = HATS.findIndex(h => h.id === state.hat);
+    state.hatsOwned = HATS.filter((h, i) => (!h.shop && i <= hi) || h.id === state.hat).map(h => h.id);
+  } else {
+    state.hatsOwned = s.hatsOwned.filter(id => HATS.some(h => h.id === id));
+    if (!state.hatsOwned.includes(state.hat)) state.hatsOwned.push(state.hat);
+  }
+  if (!state.hatsOwned.includes('none')) state.hatsOwned.push('none');
   if (!state.polarQuest) newPolarQuest();
   else {
     // старые сейвы: квесты медведя больше не растут — нормализуем к базовой сложности,

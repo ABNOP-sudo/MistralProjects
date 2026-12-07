@@ -91,6 +91,7 @@ if (typeof module !== 'undefined' && module.exports) {
     exportSaveCode, importSaveCode,
     getActiveSlot: () => activeSlot, setActiveSlot: (n) => { activeSlot = n; },
     bomb, addPollen, hatchEgg, newBee, initFlowers, initMobs, killMob, rollBeeInSlot, releaseBee, selectBee, hiveCancel, forgetHatchEgg,
+    buyHat, wearHat, hatOwned,
     getState: () => state,
     setState: (s) => { state = s; },
     getPlayer: () => player,

@@ -84,8 +84,7 @@ function renderShop() {
     }
     html += '<h3>Шляпы (кулдаун способностей)</h3>';
     for (const h of HATS.filter(x => !x.shop)) {
-      const owned = HATS.findIndex(x => x.id === h.id) <= HATS.findIndex(x => x.id === state.hat);
-      html += shopRow(h.name, '-' + Math.round((1 - h.cdr) * 100) + '% кулдаун', h.price, owned, 'buyHat(\'' + h.id + '\')');
+      html += hatRow(h, '-' + Math.round((1 - h.cdr) * 100) + '% кулдаун');
     }
     html += '<div class="muted">Цветные шляпы продаются в цветных магазинах на карте, наплечники — в Pro Shop и цветных магазинах.</div>';
     html += '<h3>Амулеты (по одному каждого типа, как в оригинале)</h3>';
@@ -110,15 +109,13 @@ function renderShop() {
     }
     if (tab === 'red') {
       const dm = HATS.find(x => x.id === 'demonmask');
-      const owned = HATS.findIndex(x => x.id === dm.id) <= HATS.findIndex(x => x.id === state.hat);
       html += '<h3>Шляпы</h3>';
-      html += shopRow(dm.name, '-' + Math.round((1 - dm.cdr) * 100) + '% кулдаун, +' + Math.round((dm.icRed || 0) * 100) + '% мгновенной красной конвертации', dm.price, owned, 'buyHat(\'' + dm.id + '\')');
+      html += hatRow(dm, '-' + Math.round((1 - dm.cdr) * 100) + '% кулдаун, +' + Math.round((dm.icRed || 0) * 100) + '% мгновенной красной конвертации');
     }
     if (tab === 'blue') {
       const dm = HATS.find(x => x.id === 'diamondmask');
-      const owned = HATS.findIndex(x => x.id === dm.id) <= HATS.findIndex(x => x.id === state.hat);
       html += '<h3>Шляпы</h3>';
-      html += shopRow(dm.name, '-' + Math.round((1 - dm.cdr) * 100) + '% кулдаун, +' + Math.round((dm.icBlue || 0) * 100) + '% мгновенной синей конвертации', dm.price, owned, 'buyHat(\'' + dm.id + '\')');
+      html += hatRow(dm, '-' + Math.round((1 - dm.cdr) * 100) + '% кулдаун, +' + Math.round((dm.icBlue || 0) * 100) + '% мгновенной синей конвертации');
     }
   } else if (tab === 'blender') {
     html += '<h3>Блендер</h3>';
@@ -342,12 +339,37 @@ function buyBoots(id) {
   renderShop();
 }
 
+function hatOwned(id) { return Array.isArray(state.hatsOwned) && state.hatsOwned.includes(id); }
+
+// строка шляпы: надета / куплена (надеть бесплатно) / купить
+function hatRow(h, desc) {
+  const worn = state.hat === h.id;
+  const owned = hatOwned(h.id);
+  let action;
+  if (worn) action = '<span class="owned">надето</span>';
+  else if (owned) action = '<button onclick="wearHat(\'' + h.id + '\')">Надеть</button>';
+  else action = '<button onclick="buyHat(\'' + h.id + '\')">' + fmt(h.price) + ' мёда</button>';
+  return '<div class="shop-row"><div><b>' + h.name + '</b><div class="muted">' + desc + '</div></div><div>' + action + '</div></div>';
+}
+
 function buyHat(id) {
   const h = HATS.find(x => x.id === id);
+  if (state.hat === id) { msg('Уже надета: ' + h.name); return; }
+  if (hatOwned(id)) { wearHat(id); return; }
   if (state.honey < h.price) { msg('Не хватает мёда!'); return; }
   state.honey -= h.price;
+  state.hatsOwned.push(id);
   state.hat = id;
   msg('Куплено: ' + h.name);
+  saveGame();
+  renderShop();
+}
+
+function wearHat(id) {
+  const h = HATS.find(x => x.id === id);
+  if (!hatOwned(id)) { msg('Сначала купите: ' + h.name); return; }
+  state.hat = id;
+  msg('Надета: ' + h.name);
   saveGame();
   renderShop();
 }
