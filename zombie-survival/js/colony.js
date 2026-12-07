@@ -100,7 +100,8 @@ export class Colony {
     resident.job = job;
     if (job) {
       const s = game.structures.list.find((o) => o.id === job.id);
-      game.ui.toast(`${resident.name} → ${s.type === 'farm' ? 'фермер 🌾' : 'у колодца 💧'}`);
+      const roles = { farm: 'фермер 🌾', well: 'у колодца 💧', tower: 'страж 🗼', bench: 'ремонтник 🛠️' };
+      game.ui.toast(`${resident.name} → ${roles[s.type] || s.type}`);
     } else {
       game.ui.toast(`${resident.name} теперь без работы`);
     }

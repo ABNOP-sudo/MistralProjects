@@ -1,4 +1,4 @@
-import { TILE, MAP_W, MAP_H, WORLD_PX, PLAYER, DAY_LENGTH, NIGHT_LENGTH, SPAWN, BULLET, FARM, CHOP, AUTOSAVE_EVERY } from './config.js';
+import { TILE, MAP_W, MAP_H, WORLD_PX, PLAYER, DAY_LENGTH, NIGHT_LENGTH, SPAWN, BULLET, FARM, CHOP, REPAIR, AUTOSAVE_EVERY } from './config.js';
 import { dist, randInt } from './utils.js';
 import { Input } from './input.js';
 import { Camera } from './camera.js';
@@ -46,6 +46,10 @@ class Game {
     this.chopT = 0;
     this.autosaveT = 0;
     this.gameOverFlag = false;
+    this.pendingLoot = null;
+    this.activeChest = null;
+    this.ui.onLootAction = (ds) => this.lootAction(ds);
+    this.ui.onLootClosed = () => { this.pendingLoot = null; this.activeChest = null; };
 
     const spawnTile = this.world.randomOpenTile();
     const p = this.world.tileCenter(spawnTile.tx, spawnTile.ty);
@@ -160,11 +164,13 @@ class Game {
       this.ui.closeBuild();
       if (this.ui.el.colonyPanel && !this.ui.el.colonyPanel.classList.contains('hidden')) this.ui.toggleColony();
       if (this.ui.el.savePanel && !this.ui.el.savePanel.classList.contains('hidden')) this.ui.toggleSave();
+      if (this.ui.el.lootPanel && !this.ui.el.lootPanel.classList.contains('hidden')) this.ui.closeLoot();
     }
 
     if (this.input.pressed('KeyQ')) this.useMeds();
     if (this.input.pressed('KeyF')) this.useFood();
     if (this.input.pressed('KeyK')) this.ui.toggleSave();
+    if (this.input.pressed('KeyR')) this.doRepair();
 
     this.chopT -= dt;
     if ((this.input.down('KeyX') || this.input.down('Space')) && this.chopT <= 0) {
@@ -212,6 +218,12 @@ class Game {
 
     for (const z of this.zombies) z.update(dt, this, this.night);
     for (const s of this.survivors) s.update(dt, this, this.night);
+
+    if (!this.night) {
+      for (const z of this.zombies) {
+        if (dist(z.x, z.y, this.player.x, this.player.y) > SPAWN.despawnDist) z.dead = true;
+      }
+    }
 
     this.spawnZombies(dt);
 
@@ -294,6 +306,30 @@ class Game {
     }
   }
 
+  repairTarget() {
+    let best = null;
+    for (const st of this.structures.list) {
+      if (st.hp >= st.maxHp) continue;
+      const d = dist(this.player.x, this.player.y, st.cx, st.cy);
+      if (d <= REPAIR.range && (!best || d < best.d)) best = { d, st };
+    }
+    return best;
+  }
+
+  doRepair() {
+    const t = this.repairTarget();
+    if (!t) return;
+    if (this.res.wood < 1) {
+      this.ui.toast('Нужно дерево 🪵 для ремонта');
+      return;
+    }
+    this.res.wood--;
+    const st = t.st;
+    const before = st.hp;
+    st.hp = Math.min(st.maxHp, st.hp + REPAIR.hpPerWood);
+    this.ui.toast(`🔧 ${STRUCTS[st.type].name}: +${Math.round(st.hp - before)} HP`);
+  }
+
   saveCode() {
     return encodeSave(serialize(this));
   }
@@ -319,6 +355,86 @@ class Game {
     }
   }
 
+  lootTable() {
+    const rolls = randInt(2, 3);
+    const items = [];
+    for (let i = 0; i < rolls; i++) {
+      const roll = Math.random();
+      if (roll < 0.26) items.push({ icon: '🪵', res: 'wood', n: randInt(3, 8) });
+      else if (roll < 0.46) items.push({ icon: '🔧', res: 'scrap', n: randInt(1, 4) });
+      else if (roll < 0.62) items.push({ icon: '🍖', res: 'food', n: randInt(1, 3) });
+      else if (roll < 0.74) items.push({ icon: '🌱', res: 'seeds', n: randInt(1, 3) });
+      else if (roll < 0.86) items.push({ icon: '💧', res: 'water', n: randInt(1, 3) });
+      else if (roll < 0.95) items.push({ icon: '🔫', res: 'ammo', n: randInt(10, 25) });
+      else items.push({ icon: '💊', res: 'meds', n: 1 });
+    }
+    return items;
+  }
+
+  openCrateLoot(crate) {
+    this.world.crates = this.world.crates.filter((c) => c !== crate);
+    this.activeChest = null;
+    this.pendingLoot = this.lootTable();
+    this.ui.showLoot('📦 Ящик', this.lootHtml());
+  }
+
+  lootHtml() {
+    if (!this.pendingLoot.length) return '<div class="dim">Пусто — остальное пропало</div>';
+    return this.pendingLoot.map((it, i) =>
+      `<div class="loot-row"><span>${it.icon} ×${it.n}</span><button class="loot-btn" data-action="take" data-i="${i}">Взять</button></div>`
+    ).join('') + '<button class="loot-btn wide" data-action="takeall">Взять всё</button>';
+  }
+
+  openChest(st) {
+    this.pendingLoot = null;
+    this.activeChest = st;
+    this.ui.showLoot('🧰 Сундук', this.chestHtml());
+  }
+
+  chestHtml() {
+    if (!this.activeChest) return '';
+    const rows = [];
+    for (const r of ['wood', 'scrap', 'food', 'meds', 'ammo', 'seeds', 'water']) {
+      const inChest = this.activeChest.store[r] || 0;
+      const inInv = this.res[r] || 0;
+      rows.push(
+        `<div class="loot-row"><span>${this.ui.resName(r)} сундук: ${inChest} · инвентарь: ${inInv}</span>` +
+        `<span class="loot-btns">` +
+        `<button class="loot-btn" data-action="dep" data-res="${r}" data-n="5">↩ 5</button>` +
+        `<button class="loot-btn" data-action="wit" data-res="${r}" data-n="5">5 →</button>` +
+        `</span></div>`);
+    }
+    return rows.join('');
+  }
+
+  lootAction(ds) {
+    if (ds.action === 'take' && this.pendingLoot) {
+      const it = this.pendingLoot[Number(ds.i)];
+      if (it) {
+        this.res[it.res] += it.n;
+        this.pendingLoot.splice(Number(ds.i), 1);
+      }
+    } else if (ds.action === 'takeall' && this.pendingLoot) {
+      for (const it of this.pendingLoot) this.res[it.res] += it.n;
+      this.pendingLoot = [];
+    } else if (this.activeChest && (ds.action === 'dep' || ds.action === 'wit')) {
+      const r = ds.res;
+      const n = Number(ds.n);
+      if (ds.action === 'dep') {
+        const take = Math.min(n, this.res[r] || 0);
+        this.res[r] -= take;
+        this.activeChest.store[r] = (this.activeChest.store[r] || 0) + take;
+      } else {
+        const give = Math.min(n, this.activeChest.store[r] || 0);
+        this.activeChest.store[r] -= give;
+        this.res[r] = (this.res[r] || 0) + give;
+      }
+    }
+    if (this.pendingLoot && this.pendingLoot.length) this.ui.showLoot('📦 Ящик', this.lootHtml());
+    else if (this.pendingLoot) this.ui.closeLoot();
+    else if (this.activeChest) this.ui.showLoot('🧰 Сундук', this.chestHtml());
+  }
+
   doInteract() {
     const pr = PLAYER.pickupRange;
     const crate = nearestOf(this.world.crates, this.player.x, this.player.y, pr);
@@ -329,12 +445,15 @@ class Game {
     const farmActionable = farm && (farm.farmState === 'ready' ||
       (farm.farmState === 'empty' && this.res.seeds >= 1) ||
       (farm.farmState === 'growing' && this.res.water >= 1));
+    const chests = this.structures.list.filter((o) => o.type === 'chest');
+    const chest = nearestOf(chests, this.player.x, this.player.y, pr);
 
     if (farmActionable) {
       this.tendFarm(farm);
+    } else if (chest) {
+      this.openChest(chest);
     } else if (crate) {
-      this.world.crates = this.world.crates.filter((c) => c !== crate);
-      this.lootCrate();
+      this.openCrateLoot(crate);
     } else if (surv) {
       surv.state = 'following';
       this.ui.toast(`${surv.name} идёт за тобой! Отведи к кровати 🛏️`);
@@ -398,6 +517,9 @@ class Game {
     const waiting = this.survivors.filter((s) => s.state === 'waiting');
     const surv = nearestOf(waiting, this.player.x, this.player.y, 70);
     const farm = nearestOf(this.structures.farms(), this.player.x, this.player.y, 80);
+    const chests = this.structures.list.filter((o) => o.type === 'chest');
+    const chest = nearestOf(chests, this.player.x, this.player.y, pr);
+    const rep = this.repairTarget();
 
     if (this.input.pressed('KeyE')) this.doInteract();
 
@@ -405,7 +527,10 @@ class Game {
     else if (farm && farm.farmState === 'empty' && this.res.seeds >= 1) hint = '[E] Посадить семена 🌱';
     else if (farm && farm.farmState === 'growing' && this.res.water >= 1) hint = '[E] Полить 💧';
     if (surv) hint = `[E] Позвать ${surv.name} идти за тобой`;
+    else if (chest) hint = '[E] Открыть сундук 🧰';
     else if (crate) hint = '[E] Обыскать ящик';
+
+    if (rep && !hint) hint = `[R] Починить ${STRUCTS[rep.st.type].name.toLowerCase()} (1 🪵)`;
 
     if (!hint) {
       const target = this.chopTarget();
@@ -418,22 +543,6 @@ class Game {
     }
 
     this.ui.setHint(hint);
-  }
-
-  lootCrate() {
-    const rolls = randInt(2, 3);
-    const found = [];
-    for (let i = 0; i < rolls; i++) {
-      const roll = Math.random();
-      if (roll < 0.26) { const n = randInt(3, 8); this.res.wood += n; found.push(`🪵×${n}`); }
-      else if (roll < 0.46) { const n = randInt(1, 4); this.res.scrap += n; found.push(`🔧×${n}`); }
-      else if (roll < 0.62) { const n = randInt(1, 3); this.res.food += n; found.push(`🍖×${n}`); }
-      else if (roll < 0.74) { const n = randInt(1, 3); this.res.seeds += n; found.push(`🌱×${n}`); }
-      else if (roll < 0.86) { const n = randInt(1, 3); this.res.water += n; found.push(`💧×${n}`); }
-      else if (roll < 0.95) { const n = randInt(10, 25); this.res.ammo += n; found.push(`🔫×${n}`); }
-      else { const n = 1; this.res.meds += n; found.push(`💊×${n}`); }
-    }
-    this.ui.toast(`Найдено: ${found.join(', ')}`);
   }
 
   handleBuilding(mouseWorld) {

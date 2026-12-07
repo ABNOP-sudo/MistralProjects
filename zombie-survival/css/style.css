@@ -284,6 +284,47 @@ html, body {
 }
 .panel-close:hover { background: #5a4a35; }
 
+/* ---------- Loot / chest panel ---------- */
+#loot-panel {
+  position: fixed;
+  right: 14px;
+  top: 90px;
+  background: rgba(20, 18, 16, 0.94);
+  border: 1px solid #5a4a35;
+  border-radius: 10px;
+  padding: 12px;
+  width: 270px;
+  z-index: 11;
+  max-height: 62vh;
+  overflow-y: auto;
+}
+#loot-panel.hidden { display: none; }
+#loot-panel h3 { font-size: 15px; margin-bottom: 8px; }
+#loot-body { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.loot-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #2e2a24;
+  border: 1px solid #4a4034;
+  padding: 6px 8px;
+  border-radius: 6px;
+}
+.loot-btns { display: flex; gap: 4px; }
+.loot-btn {
+  background: #3d382f;
+  border: 1px solid #5a4a35;
+  color: #eee;
+  font-size: 12px;
+  padding: 5px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.loot-btn:hover { background: #5a4a35; }
+.loot-btn.wide { width: 100%; padding: 8px; font-size: 13px; }
+
 /* ---------- Save panel ---------- */
 #save-panel {
   position: fixed;
@@ -408,6 +449,20 @@ html, body {
     touch-action: pan-y;
     overscroll-behavior: contain;
   }
+  #loot-panel {
+    top: 86px;
+    bottom: auto;
+    left: 12px;
+    right: auto;
+    transform: none;
+    width: min(300px, calc(100vw - 24px));
+    max-height: calc(100vh - 200px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    overscroll-behavior: contain;
+  }
+  .loot-btn { padding: 8px 12px; font-size: 13px; }
   .touch-actions { gap: 8px; }
   .touch-btn { width: 52px; height: 52px; font-size: 20px; }
 }

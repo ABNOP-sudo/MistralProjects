@@ -54,6 +54,7 @@ export class TouchControls {
     this.mkBtn(actions, '💊', 'Аптечка (Q)', () => this.game.useMeds && this.game.useMeds());
     this.mkBtn(actions, '🍖', 'Поесть (F)', () => this.game.useFood && this.game.useFood());
     this.mkBtn(actions, '⛏', 'Рубить/ломать (X)', () => this.game.chop && this.game.chop());
+    this.mkBtn(actions, '🔧', 'Починить постройку (R)', () => this.game.doRepair && this.game.doRepair());
 
     root.append(this.moveBase, this.moveKnob, this.aimBase, this.aimKnob, actions);
     document.body.appendChild(root);

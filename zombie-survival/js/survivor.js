@@ -1,4 +1,4 @@
-import { TILE, WORLD_PX, SURVIVOR } from './config.js';
+import { TILE, WORLD_PX, SURVIVOR, GUARD, CREW } from './config.js';
 import { rand, angleTo, dist, clamp } from './utils.js';
 
 let idCounter = 0;
@@ -81,6 +81,14 @@ export class Survivor {
     }
 
     if (this.state === 'resident') {
+      if (this.job && this.job.type === 'tower') {
+        this.guardUpdate(dt, game, solidFn, night);
+        return;
+      }
+      if (this.job && this.job.type === 'bench') {
+        this.repairUpdate(dt, game, solidFn, night);
+        return;
+      }
       if (night) {
         if (this.bed) this.moveToward(this.bed.cx, this.bed.cy, 70, dt, solidFn);
       } else {
@@ -100,6 +108,89 @@ export class Survivor {
         if (this.wanderTarget) this.moveToward(this.wanderTarget.x, this.wanderTarget.y, 60, dt, solidFn);
       }
     }
+  }
+
+  guardUpdate(dt, game, solidFn, night) {
+    const tower = game.structures.list.find((o) => o.id === this.job.id);
+    if (!tower) return;
+    this.guardCd = (this.guardCd || 0) - dt;
+
+    let target = null;
+    let bd = Infinity;
+    for (const z of game.zombies) {
+      if (z.dead) continue;
+      const d = dist(z.x, z.y, tower.cx, tower.cy);
+      if (d < GUARD.range && d < bd) { bd = d; target = z; }
+    }
+
+    if (target) {
+      this.walkT += dt * 8;
+      if (bd > 50) {
+        this.moveToward(target.x, target.y, GUARD.speed, dt, solidFn);
+      } else if (this.guardCd <= 0) {
+        this.guardCd = GUARD.cd;
+        target.hp -= GUARD.damage;
+        const a = angleTo(this.x, this.y, target.x, target.y);
+        target.x += Math.cos(a) * 8;
+        target.y += Math.sin(a) * 8;
+        if (target.hp <= 0) {
+          target.dead = true;
+          target.dropLoot(game);
+          game.ui.toast(`${this.name} отбил(а) зомби! 🔨`);
+        }
+      }
+      return;
+    }
+
+    this.wanderT -= dt;
+    if (this.wanderT <= 0) {
+      this.wanderT = rand(2, 6);
+      this.wanderTarget = {
+        x: tower.cx + rand(-TILE * 3, TILE * 3),
+        y: tower.cy + rand(-TILE * 3, TILE * 3),
+      };
+    }
+    if (this.wanderTarget) this.moveToward(this.wanderTarget.x, this.wanderTarget.y, 60, dt, solidFn);
+  }
+
+  repairUpdate(dt, game, solidFn, night) {
+    const bench = game.structures.list.find((o) => o.id === this.job.id);
+    if (!bench) return;
+    this.crewCd = (this.crewCd || 0) - dt;
+
+    let target = null;
+    let bd = Infinity;
+    for (const st of game.structures.list) {
+      if (st.hp >= st.maxHp) continue;
+      const d = dist(st.cx, st.cy, bench.cx, bench.cy);
+      if (d < CREW.range && d < bd) { bd = d; target = st; }
+    }
+
+    if (target) {
+      const d = dist(this.x, this.y, target.cx, target.cy);
+      if (d > 40) {
+        this.moveToward(target.cx, target.cy, CREW.speed, dt, solidFn);
+      } else if (this.crewCd <= 0 && game.res.wood >= 1) {
+        this.crewCd = CREW.cd;
+        game.res.wood--;
+        target.hp = Math.min(target.maxHp, target.hp + CREW.repairHp);
+      }
+      return;
+    }
+
+    if (night) {
+      if (this.bed) this.moveToward(this.bed.cx, this.bed.cy, 70, dt, solidFn);
+      return;
+    }
+    this.wanderT -= dt;
+    if (this.wanderT <= 0) {
+      this.wanderT = rand(2, 6);
+      this.wanderTarget = {
+        x: bench.cx + rand(-TILE * 3, TILE * 3),
+        y: bench.cy + rand(-TILE * 3, TILE * 3),
+      };
+    }
+    if (this.wanderTarget) this.moveToward(this.wanderTarget.x, this.wanderTarget.y, 60, dt, solidFn);
   }
 
   draw(ctx, night) {
@@ -171,7 +262,8 @@ export class Survivor {
       ctx.fillStyle = this.state === 'resident' ? '#d9b8ff' : '#7fd0ff';
       ctx.fillText(this.name, this.x, this.y - 20);
       if (this.job) {
-        ctx.fillText(this.job.type === 'farm' ? '🌾' : '💧', this.x + 16, this.y - 20);
+        const badges = { farm: '🌾', well: '💧', tower: '🗼', bench: '🛠️' };
+        ctx.fillText(badges[this.job.type] || '', this.x + 16, this.y - 20);
       }
     }
     if (sleeping) {

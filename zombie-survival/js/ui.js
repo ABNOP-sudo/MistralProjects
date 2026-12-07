@@ -22,6 +22,10 @@ export class UI {
       saveImport: document.getElementById('save-import'),
       saveBrowser: document.getElementById('save-browser'),
       saveClose: document.getElementById('save-close'),
+      lootPanel: document.getElementById('loot-panel'),
+      lootTitle: document.getElementById('loot-title'),
+      lootBody: document.getElementById('loot-body'),
+      lootClose: document.getElementById('loot-close'),
       toasts: document.getElementById('toasts'),
       hint: document.getElementById('hint'),
       screen: document.getElementById('screen'),
@@ -32,6 +36,11 @@ export class UI {
     this.el.buildClose.addEventListener('click', () => this.closeBuild());
     this.el.colonyClose.addEventListener('click', () => this.toggleColony());
     this.el.saveClose.addEventListener('click', () => this.toggleSave());
+    this.el.lootClose.addEventListener('click', () => this.closeLoot());
+    this.el.lootBody.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (btn && this.onLootAction) this.onLootAction(btn.dataset);
+    });
     this.el.saveCopy.addEventListener('click', () => this.copySave());
     this.el.saveImport.addEventListener('click', () => {
       const text = this.el.saveText.value;
@@ -50,6 +59,18 @@ export class UI {
       this.game.loadFromBrowser();
       this.toggleSave();
     });
+  }
+
+  showLoot(title, html) {
+    this.el.lootPanel.classList.remove('hidden');
+    this.el.lootTitle.textContent = title;
+    this.el.lootBody.innerHTML = html;
+  }
+
+  closeLoot() {
+    this.el.lootPanel.classList.add('hidden');
+    this.el.lootBody.innerHTML = '';
+    if (this.onLootClosed) this.onLootClosed();
   }
 
   toggleSave() {

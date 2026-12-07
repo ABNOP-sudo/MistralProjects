@@ -21,13 +21,25 @@ export const STRUCTS = {
     name: 'Колодец', icon: '💧', cost: { wood: 10, scrap: 6 }, hp: 140, solid: false, well: true, workplace: 2, w: 1, h: 1,
     desc: '+2 воды в день, +1 за работника',
   },
+  tower: {
+    name: 'Вышка', icon: '🗼', cost: { wood: 15, scrap: 5 }, hp: 200, solid: false, workplace: 2, w: 1, h: 1,
+    desc: 'Страж охраняет округу',
+  },
+  bench: {
+    name: 'Верстак', icon: '🛠️', cost: { wood: 10, scrap: 4 }, hp: 120, solid: false, workplace: 2, w: 1, h: 1,
+    desc: 'Ремонтник чинит постройки рядом',
+  },
+  chest: {
+    name: 'Сундук', icon: '🧰', cost: { wood: 8 }, hp: 100, solid: false, chest: true, w: 1, h: 1,
+    desc: 'Склад: клади и забирай ресурсы (E)',
+  },
   torch: {
     name: 'Факел', icon: '🔥', cost: { wood: 3 }, hp: 40, solid: false, light: 130, w: 1, h: 1,
     desc: 'Освещает ночь',
   },
 };
 
-export const BUILD_ORDER = ['wall', 'door', 'bed', 'farm', 'well', 'torch'];
+export const BUILD_ORDER = ['wall', 'door', 'bed', 'farm', 'well', 'tower', 'bench', 'chest', 'torch'];
 
 let sid = 0;
 
@@ -79,6 +91,7 @@ export class Structures {
       occupantId: null,
       farmState: 'empty',
       growth: 0,
+      store: {},
     };
     this.list.push(s);
     return true;

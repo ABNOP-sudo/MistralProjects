@@ -77,6 +77,7 @@ export function serialize(game) {
     structures: game.structures.list.map((s) => ({
       id: s.id, type: s.type, tx: s.tx, ty: s.ty, hp: s.hp,
       farmState: s.farmState, growth: s.growth, occ: s.occupantId,
+      store: s.store && Object.keys(s.store).length ? s.store : undefined,
     })),
     survivors: game.survivors.map((s) => ({ id: s.id, name: s.name, x: s.x, y: s.y, state: s.state })),
     jobs: game.colony.residents
@@ -110,6 +111,7 @@ export function applySave(game, data) {
       id: s.id, type: s.type, tx: s.tx, ty: s.ty, w: def.w, h: def.h,
       hp: s.hp, maxHp: def.hp,
       farmState: s.farmState, growth: s.growth, occupantId: null,
+      store: s.store || {},
       x: s.tx * TILE, y: s.ty * TILE,
       cx: s.tx * TILE + (def.w * TILE) / 2,
       cy: s.ty * TILE + (def.h * TILE) / 2,

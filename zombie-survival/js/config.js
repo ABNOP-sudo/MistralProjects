@@ -15,6 +15,12 @@ export const NAT = {
 
 export const CHOP = { range: 58, dmg: 34, cd: 0.35 };
 
+export const REPAIR = { range: 64, hpPerWood: 50 };
+
+export const GUARD = { range: 130, damage: 6, cd: 0.9, speed: 95 };
+
+export const CREW = { range: 260, repairHp: 40, cd: 1.2, speed: 75 };
+
 export const SAVE_KEY = 'zombie-save-v1';
 export const AUTOSAVE_EVERY = 25;
 
@@ -53,8 +59,9 @@ export const BULLET = { speed: 620, life: 0.7, damage: 16 };
 
 export const SPAWN = {
   nightInterval: 1.1,
-  dayInterval: 9,
-  maxZombies: 70,
+  dayInterval: 11,
+  maxZombies: 45,
+  despawnDist: 850,
 };
 
 export const FARM = {
