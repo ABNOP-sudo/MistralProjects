@@ -32,8 +32,8 @@ function update(dt) {
   if (keys['d'] || keys['arrowright']) ix += 1;
   if (touchMove.active) { ix = touchMove.x; iy = touchMove.y; }
 
-  // макро: тупо бродит по текущему полю и держит сбор
-  if (macro && !spaceMode) {
+  // макро: тупо бродит по текущему полю и держит сбор (в реалме босса не работает)
+  if (macro && !spaceMode && !bossRealm) {
     macroTimer -= dt;
     if (!macroTarget || macroTimer <= 0 || Math.hypot(player.x - macroTarget.x, player.y - macroTarget.y) < 24) {
       macroTimer = 2.5 + Math.random() * 2.5;
@@ -89,6 +89,21 @@ function update(dt) {
         }
       }
     }
+  } else if (bossRealm) {
+    // реалм босса: движение в арене, бой инструментом, выход по E у портала
+    if (ix || iy) {
+      const l = Math.hypot(ix, iy);
+      realmPlayer.x += (ix / l) * sp * dt;
+      realmPlayer.y += (iy / l) * sp * dt;
+      player.dir = ix !== 0 ? Math.sign(ix) : player.dir;
+      player.anim += dt * 10;
+    }
+    realmPlayer.x = Math.max(40, Math.min(BOSS_REALM.w - 40, realmPlayer.x));
+    realmPlayer.y = Math.max(60, Math.min(BOSS_REALM.h - 40, realmPlayer.y));
+    if (keys['e'] && Math.hypot(realmPlayer.x - BOSS_REALM.exit.x, realmPlayer.y - BOSS_REALM.exit.y) < 80) {
+      exitBossRealm();
+      keys['e'] = false;
+    }
   } else if (ix || iy) {
     const l = Math.hypot(ix, iy);
     player.x += (ix / l) * sp * dt;
@@ -96,7 +111,7 @@ function update(dt) {
     player.dir = ix !== 0 ? Math.sign(ix) : player.dir;
     player.anim += dt * 10;
   }
-  if (!spaceMode) {
+  if (!spaceMode && !bossRealm) {
     player.x = Math.max(10, Math.min(WORLD.w - 10, player.x));
     player.y = Math.max(10, Math.min(WORLD.h - 10, player.y));
   }
@@ -119,7 +134,7 @@ function update(dt) {
   // конвертация
   // [IC] for (const id in state.ic) state.ic[id] = Math.max(0, state.ic[id] - dt);
   const dHive = Math.hypot(player.x - HIVE.x, player.y - HIVE.y);
-  if (!spaceMode && dHive < 80 && state.pollen > 0 && keys['e']) {
+  if (!spaceMode && !bossRealm && dHive < 80 && state.pollen > 0 && keys['e']) {
     const converted = Math.floor(state.pollen * honeyPerPollen());
     addHoney(converted);
     state.pollen = 0;
@@ -135,7 +150,7 @@ function update(dt) {
   */
 
   // магазины на карте — открыть по E рядом с палаткой
-  if (!spaceMode && keys['e'] && !pendingAmulet) {
+  if (!spaceMode && !bossRealm && keys['e'] && !pendingAmulet) {
     const shop = MAP_SHOPS.find(s => Math.hypot(player.x - s.x, player.y - s.y) < 90);
     if (shop) {
       togglePanel('shop-panel', shop.tab);
@@ -145,14 +160,14 @@ function update(dt) {
   }
 
   // Блендер — крафт по E
-  if (!spaceMode && keys['e'] && Math.hypot(player.x - BLENDER.x, player.y - BLENDER.y) < 90) {
+  if (!spaceMode && !bossRealm && keys['e'] && Math.hypot(player.x - BLENDER.x, player.y - BLENDER.y) < 90) {
     togglePanel('shop-panel', 'blender');
     keys['e'] = false;
   }
 
   // Полярный медведь — разговор по E
   const dBear = Math.hypot(player.x - POLAR_BEAR.x, player.y - POLAR_BEAR.y);
-  if (!spaceMode && dBear < 90 && keys['e']) {
+  if (!spaceMode && !bossRealm && dBear < 90 && keys['e']) {
     togglePanel('quests-panel');
     msg('Полярный медведь: ' + (state.polarQuest
       ? '«' + state.polarQuest.name + '» — ' + fmt(Math.min(state.stats[state.polarQuest.key] || 0, state.polarQuest.need)) + '/' + fmt(state.polarQuest.need)
@@ -169,10 +184,11 @@ function update(dt) {
   // босс
   updateBoss(dt);
 
-  // порталы в космос (E рядом)
-  if (!spaceMode && keys['e']) {
+  // порталы в космос и логово жука (E рядом)
+  if (!spaceMode && !bossRealm && keys['e']) {
     if (Math.hypot(player.x - MOON_GEN.x, player.y - MOON_GEN.y) < 80) { enterSpace('moon'); keys['e'] = false; }
     else if (Math.hypot(player.x - STAR_ALTAR.x, player.y - STAR_ALTAR.y) < 80) { enterSpace('star'); keys['e'] = false; }
+    else if (Math.hypot(player.x - KING_BEETLE.x, player.y - KING_BEETLE.y) < 90) { enterBossRealm(); keys['e'] = false; }
   }
 
   // цветочный реген

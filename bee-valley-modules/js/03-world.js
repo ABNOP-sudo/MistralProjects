@@ -33,6 +33,8 @@ let triangles = [];
 let boss = null;
 let spaceMode = null; // null | 'moon' | 'star'
 let spacePlayer = { x: 480, y: 480 };
+let bossRealm = false; // игрок внутри логова Королевского жука
+let realmPlayer = { x: 480, y: 480 };
 let spaceStars = [];
 let pendingAmulet = null; // { kind, amulet } — ждёт решения в меню сравнения
 

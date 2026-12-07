@@ -345,6 +345,191 @@ function drawSpace() {
   ctx.fillText('Пыльца: ' + fmt(state.pollen) + ' / ' + fmt(bag.cap), 16, 48);
 }
 
+// ---------------- Реалм Королевского жука (арена 960×600, масштабируется под экран) ----------------
+function drawBossRealm(W, H) {
+  ctx.fillStyle = '#191022';
+  ctx.fillRect(0, 0, W, H);
+  const k = Math.min(W / BOSS_REALM.w, H / BOSS_REALM.h);
+  ctx.save();
+  ctx.translate((W - BOSS_REALM.w * k) / 2, (H - BOSS_REALM.h * k) / 2);
+  ctx.scale(k, k);
+
+  // пещера: пол-арена
+  ctx.fillStyle = '#2b1e3c';
+  ctx.beginPath(); ctx.ellipse(480, 320, 440, 260, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#33244a';
+  ctx.beginPath(); ctx.ellipse(480, 310, 400, 230, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(200,107,255,0.25)';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.ellipse(480, 310, 400, 230, 0, 0, Math.PI * 2); ctx.stroke();
+  // трещины и камни
+  ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+  ctx.lineWidth = 2;
+  for (const [cx, cy, len, a] of [[300, 380, 70, 0.5], [640, 300, 90, -0.4], [480, 430, 60, 0.2], [220, 260, 80, 1.1], [740, 420, 55, 0.9]]) {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(a) * len, cy + Math.sin(a) * len * 0.5);
+    ctx.stroke();
+  }
+  // сталагмиты
+  for (const [sx, sy, s] of [[90, 120, 1.2], [870, 140, 1], [150, 520, 0.9], [820, 540, 1.3], [480, 70, 1.1]]) {
+    ctx.fillStyle = '#241a30';
+    ctx.beginPath();
+    ctx.moveTo(sx - 24 * s, sy);
+    ctx.lineTo(sx, sy - 60 * s);
+    ctx.lineTo(sx + 24 * s, sy);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(200,107,255,0.12)';
+    ctx.beginPath(); ctx.arc(sx, sy - 52 * s, 5 * s, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // телеграф удара — красная зона на запомненной позиции игрока
+  if (boss && !boss.dead && boss.aiState === 'aim' && boss.slamTarget) {
+    const t = boss.slamTarget;
+    const prog = 1 - Math.max(0, boss.aimTimer) / (boss.aimTotal || 1);
+    ctx.fillStyle = 'rgba(255,80,80,' + (0.14 + prog * 0.22) + ')';
+    ctx.beginPath(); ctx.arc(t.x, t.y, BOSS_AI.slamRadius, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,110,110,0.8)';
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([10, 8]);
+    ctx.beginPath(); ctx.arc(t.x, t.y, BOSS_AI.slamRadius, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(255,140,140,0.9)';
+    ctx.beginPath(); ctx.arc(t.x, t.y, 10 + prog * 26, 0, Math.PI * 2); ctx.fill();
+  }
+  // вспышка удара
+  if (boss && boss.slamFx) {
+    const f = boss.slamFx;
+    const p = 1 - f.t / 0.6;
+    ctx.strokeStyle = 'rgba(255,120,120,' + (f.t / 0.6) + ')';
+    ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.arc(f.x, f.y, BOSS_AI.slamRadius * (0.3 + p * 1.2), 0, Math.PI * 2); ctx.stroke();
+  }
+
+  // портал выхода
+  const nearExit = Math.hypot(realmPlayer.x - BOSS_REALM.exit.x, realmPlayer.y - BOSS_REALM.exit.y) < 80;
+  ctx.strokeStyle = nearExit ? '#ffd94d' : '#c86bff';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.ellipse(BOSS_REALM.exit.x, BOSS_REALM.exit.y, 60, 22, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(200,107,255,0.4)';
+  ctx.beginPath(); ctx.ellipse(BOSS_REALM.exit.x, BOSS_REALM.exit.y, 44, 15 + Math.sin(time * 3) * 3, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('ВЫЙТИ ИЗ ЛОГОВА (E)', BOSS_REALM.exit.x, BOSS_REALM.exit.y + 42);
+
+  // босс
+  if (boss) {
+    const b = boss;
+    if (b.dead) {
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText('Жук повержен! Возродится через ' + Math.ceil(b.respawn) + 'с', BOSS_REALM.home.x, BOSS_REALM.home.y - 40);
+    } else {
+      const bob = Math.sin(time * 2.4) * 3;
+      const shiver = b.aiState === 'aim' ? Math.sin(time * 40) * 2 : 0;
+      drawShadow(b.x, b.y + 26, 34, 10, 0.35);
+      ctx.save();
+      ctx.translate(b.x + shiver, b.y + bob);
+      ctx.fillStyle = b.hitFlash > 0 ? '#ffd0ff' : '#5e2f86';
+      ctx.beginPath(); ctx.ellipse(0, 0, 32, 22, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#3a1d55';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(0, 22); ctx.stroke();
+      ctx.fillStyle = b.hitFlash > 0 ? '#ffe6ff' : '#7a3fb0';
+      ctx.beginPath(); ctx.arc(b.dir * 26, -14, 13, 0, Math.PI * 2); ctx.fill();
+      // глаза: светятся красным при прицеливании
+      ctx.fillStyle = b.aiState === 'aim' ? '#ff5050' : '#fff';
+      ctx.beginPath(); ctx.arc(b.dir * 30, -16, 2.4, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#d9c7ee';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(b.dir * 30, -22); ctx.quadraticCurveTo(b.dir * 44, -34, b.dir * 38, -42); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(b.dir * 32, -20); ctx.quadraticCurveTo(b.dir * 50, -26, b.dir * 54, -36); ctx.stroke();
+      ctx.fillStyle = '#ffcf4d';
+      ctx.fillRect(b.dir * 20, -32, 12, 5);
+      ctx.beginPath();
+      ctx.moveTo(b.dir * 20, -32); ctx.lineTo(b.dir * 22, -38); ctx.lineTo(b.dir * 25, -32);
+      ctx.moveTo(b.dir * 25, -32); ctx.lineTo(b.dir * 28, -38); ctx.lineTo(b.dir * 31, -32);
+      ctx.fill();
+      ctx.restore();
+      // HP-бар
+      const frac = Math.max(0, b.hp / bossMaxHp());
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.fillRect(b.x - 40, b.y - 46, 80, 7);
+      ctx.fillStyle = '#c86bff';
+      ctx.fillRect(b.x - 40, b.y - 46, 80 * frac, 7);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText('КОРОЛЕВСКИЙ ЖУК', b.x, b.y - 52);
+      if (b.aiState === 'chase') {
+        ctx.fillStyle = '#ffb0b0';
+        ctx.font = '10px sans-serif';
+        ctx.fillText('жук приближается...', b.x, b.y - 64);
+      } else if (b.aiState === 'aim') {
+        ctx.fillStyle = '#ff7070';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.fillText('БЕГИ ИЗ КРАСНОЙ ЗОНЫ!', b.x, b.y - 64);
+      }
+    }
+  }
+
+  // игрок
+  const bob2 = Math.sin(player.anim) * 2;
+  drawShadow(realmPlayer.x, realmPlayer.y + 14, 12, 5, 0.35);
+  ctx.save();
+  ctx.translate(realmPlayer.x, realmPlayer.y + bob2);
+  ctx.fillStyle = '#3b6fd4';
+  ctx.fillRect(-9, -14, 18, 22);
+  ctx.fillStyle = '#f2c9a0';
+  ctx.beginPath(); ctx.arc(0, -20, 9, 0, Math.PI * 2); ctx.fill();
+  if (state.hat !== 'none') {
+    ctx.fillStyle = state.hat === 'crown' ? '#ffcf4d' : '#e8e8e8';
+    ctx.beginPath(); ctx.ellipse(0, -27, 10, 4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(-6, -33, 12, 7);
+  }
+  ctx.restore();
+
+  // заголовок
+  ctx.fillStyle = '#e8d5ff';
+  ctx.font = 'bold 16px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Логово Королевского жука', 480, 26);
+  ctx.font = '11px sans-serif';
+  ctx.fillStyle = '#b49ad4';
+  ctx.fillText('Бей инструментом вплотную и уворачивайся от ударов по красной зоне', 480, 44);
+  ctx.textAlign = 'left';
+
+  ctx.restore();
+
+  // HUD: мёд и пыльца
+  const bag = getBag();
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.fillRect(8, 8, 260, 50);
+  ctx.fillStyle = '#ffcf4d';
+  ctx.font = 'bold 14px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('Мёд: ' + fmt(state.honey), 16, 30);
+  ctx.fillStyle = '#fff';
+  ctx.font = '12px sans-serif';
+  ctx.fillText('Пыльца: ' + fmt(state.pollen) + ' / ' + fmt(bag.cap), 16, 48);
+
+  // сообщения (в реалме карта не рисуется — дублируем ленту)
+  let my = H - 24;
+  ctx.textAlign = 'left';
+  for (let i = messages.length - 1; i >= 0; i--) {
+    ctx.globalAlpha = Math.min(1, messages[i].ttl);
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    const mw = ctx.measureText(messages[i].text).width + 12;
+    ctx.fillRect(8, my - 13, mw, 18);
+    ctx.fillStyle = '#fff';
+    ctx.font = '12px sans-serif';
+    ctx.fillText(messages[i].text, 14, my);
+    my -= 22;
+  }
+  ctx.globalAlpha = 1;
+}
+
 function render() {
   const W = viewW, H = viewH;
   if (canvasEl && canvasEl.width > 0) {
@@ -352,6 +537,7 @@ function render() {
     ctx.setTransform(k, 0, 0, k, 0, 0);
   }
   if (spaceMode) { drawSpace(); return; }
+  if (bossRealm) { drawBossRealm(W, H); return; }
   ctx.fillStyle = '#6da24f';
   ctx.fillRect(0, 0, W, H);
 
@@ -1039,62 +1225,35 @@ function render() {
     ctx.textAlign = 'left';
   }
 
-  // логово Королевского жука
+  // логово Королевского жука — вход в реалм (портал)
   {
     const l = KING_BEETLE;
+    drawShadow(l.x, l.y + 26, 90, 20, 0.3);
     ctx.fillStyle = 'rgba(60,30,80,0.45)';
     ctx.beginPath(); ctx.ellipse(l.x, l.y + 6, 90, 46, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#4a2f5e';
     ctx.beginPath(); ctx.ellipse(l.x, l.y, 60, 28, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#33203f';
     ctx.beginPath(); ctx.ellipse(l.x, l.y + 6, 30, 14, 0, 0, Math.PI * 2); ctx.fill();
-  }
-
-  // Королевский жук (босс)
-  if (boss) {
-    const b = boss;
-    if (b.dead) {
-      ctx.fillStyle = 'rgba(255,255,255,0.75)';
-      ctx.font = 'bold 11px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('Жук возродится через ' + Math.ceil(b.respawn) + 'с', b.x, b.y - 50);
-    } else {
-      const bob = Math.sin(time * 2.4) * 3;
-      drawShadow(b.x, b.y + 26, 34, 10, 0.3);
-      ctx.save();
-      ctx.translate(b.x, b.y + bob);
-      ctx.fillStyle = b.hitFlash > 0 ? '#ffd0ff' : '#5e2f86';
-      ctx.beginPath(); ctx.ellipse(0, 0, 32, 22, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#3a1d55';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(0, 22); ctx.stroke();
-      ctx.fillStyle = b.hitFlash > 0 ? '#ffe6ff' : '#7a3fb0';
-      ctx.beginPath(); ctx.arc(b.dir * 26, -14, 13, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#d9c7ee';
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(b.dir * 30, -22); ctx.quadraticCurveTo(b.dir * 44, -34, b.dir * 38, -42); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(b.dir * 32, -20); ctx.quadraticCurveTo(b.dir * 50, -26, b.dir * 54, -36); ctx.stroke();
-      // корона
-      ctx.fillStyle = '#ffcf4d';
-      ctx.fillRect(b.dir * 20, -32, 12, 5);
-      ctx.beginPath();
-      ctx.moveTo(b.dir * 20, -32); ctx.lineTo(b.dir * 22, -38); ctx.lineTo(b.dir * 25, -32);
-      ctx.moveTo(b.dir * 25, -32); ctx.lineTo(b.dir * 28, -38); ctx.lineTo(b.dir * 31, -32);
-      ctx.fill();
-      ctx.fillStyle = '#fff';
-      ctx.beginPath(); ctx.arc(b.dir * 30, -16, 2.4, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-      // HP-бар
-      const frac = Math.max(0, b.hp / bossMaxHp());
-      ctx.fillStyle = 'rgba(0,0,0,0.5)';
-      ctx.fillRect(b.x - 40, b.y - 46, 80, 7);
-      ctx.fillStyle = '#c86bff';
-      ctx.fillRect(b.x - 40, b.y - 46, 80 * frac, 7);
-      ctx.fillStyle = '#fff';
-      ctx.font = 'bold 11px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('КОРОЛЕВСКИЙ ЖУК', b.x, b.y - 52);
+    // фиолетовый портал в глубину
+    const pulse = 6 + Math.sin(time * 3) * 3;
+    ctx.fillStyle = 'rgba(200,107,255,0.35)';
+    ctx.beginPath(); ctx.ellipse(l.x, l.y + 6, 26 + pulse, 11 + pulse * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.beginPath(); ctx.ellipse(l.x, l.y + 6, 12, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('ЛОГОВО ЖУКА (E)', l.x, l.y + 62);
+    if (Math.hypot(player.x - l.x, player.y - l.y) < 90) {
+      const txt = 'E — спуститься в логово';
+      const w = ctx.measureText(txt).width + 14;
+      ctx.fillStyle = 'rgba(0,0,0,0.55)';
+      ctx.fillRect(l.x - w / 2, l.y - 48, w, 18);
+      ctx.fillStyle = '#ffe9a8';
+      ctx.fillText(txt, l.x, l.y - 35);
     }
+    ctx.textAlign = 'left';
   }
 
   // частицы

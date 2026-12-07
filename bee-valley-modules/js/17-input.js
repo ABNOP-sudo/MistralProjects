@@ -9,7 +9,7 @@ function initInput(canvas) {
     if (k === 'q') togglePanel('quests-panel');
     if (k === 'p') toggleSprinkler();
     if (k === 'm') toggleMacro();
-    if (k === 'escape') { if (spaceMode) exitSpace(); closePanels(); }
+    if (k === 'escape') { if (spaceMode) exitSpace(); if (bossRealm) exitBossRealm(); closePanels(); }
     if (k === 'n' && e.shiftKey) resetSave();
     checkQuests();
     checkPolarQuests();
@@ -122,7 +122,7 @@ function initTouchUI(canvas) {
   tap('tbtn-b', () => togglePanel('shop-panel', 'tools'));
   tap('tbtn-q', () => togglePanel('quests-panel'));
   tap('tbtn-p', () => toggleSprinkler());
-  tap('tbtn-esc', () => { if (spaceMode) exitSpace(); closePanels(); });
+  tap('tbtn-esc', () => { if (spaceMode) exitSpace(); if (bossRealm) exitBossRealm(); closePanels(); });
 
   window.addEventListener('resize', fitView);
   window.addEventListener('orientationchange', fitView);

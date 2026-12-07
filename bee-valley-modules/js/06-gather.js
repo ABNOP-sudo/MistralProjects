@@ -46,9 +46,11 @@ function toolHit() {
     }
   }
 
-  // урон Королевскому жуку
-  if (boss && !boss.dead) {
-    const dx = boss.x - player.x, dy = boss.y - player.y;
+  // урон Королевскому жуку — только в его реалме, по координатам реалма
+  if (bossRealm && boss && !boss.dead) {
+    const bx = bossRealm ? realmPlayer.x : player.x;
+    const by = bossRealm ? realmPlayer.y : player.y;
+    const dx = boss.x - bx, dy = boss.y - by;
     if (dx * dx + dy * dy < (r + 16) * (r + 16)) {
       boss.hp -= (tool.rate * 2 + 2) * atkMult * (sniper ? 2 : 1);
       boss.hitFlash = 0.15;
