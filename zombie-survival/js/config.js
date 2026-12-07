@@ -4,6 +4,21 @@ export const MAP_H = 240;
 
 export const WORLD_PX = MAP_W * TILE;
 
+export const TILE_HP = 150;
+
+export const NAT = {
+  treeR: 10,
+  rockR: 12,
+  treeHp: 60,
+  rockHp: 90,
+};
+
+export const CHOP = { range: 58, dmg: 34, cd: 0.35 };
+
+export const SAVE_KEY = 'zombie-save-v1';
+export const AUTOSAVE_EVERY = 25;
+
+
 export const PLAYER = {
   radius: 10,
   speed: 155,

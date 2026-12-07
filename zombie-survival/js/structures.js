@@ -31,6 +31,9 @@ export const BUILD_ORDER = ['wall', 'door', 'bed', 'farm', 'well', 'torch'];
 
 let sid = 0;
 
+export function resetSid(v) { sid = v; }
+export function currentSid() { return sid; }
+
 export class Structures {
   constructor() {
     this.list = [];

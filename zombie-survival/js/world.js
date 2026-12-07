@@ -1,10 +1,15 @@
-import { TILE, MAP_W, MAP_H, WORLD_PX, COLORS } from './config.js';
+import { TILE, MAP_W, MAP_H, WORLD_PX, COLORS, TILE_HP, NAT } from './config.js';
 import { randInt, shuffle } from './utils.js';
 
 export const T = { GRASS: 0, ROAD: 1, FLOOR: 2, WALL: 3, DOOR: 4, TREE: 5, ROCK: 6 };
-const SOLID_TILES = new Set([T.WALL, T.TREE, T.ROCK]);
+const SOLID_TILES = new Set([T.WALL]);
 
-export const TILE_HP = 150;
+function tileMaxHp(t) {
+  if (t === T.TREE) return NAT.treeHp;
+  if (t === T.ROCK) return NAT.rockHp;
+  return TILE_HP;
+}
+
 
 const MINIMAP_COLORS = {
   [T.GRASS]: '#4f7f42', [T.ROAD]: '#8a8578', [T.FLOOR]: '#8c6f52',
@@ -184,13 +189,64 @@ function makeSprites() {
 }
 
 export class World {
-  constructor() {
+  constructor(seed = Math.floor(Math.random() * 2 ** 31)) {
+    this.seed = seed >>> 0;
     this.grid = new Uint8Array(MAP_W * MAP_H);
     this.damage = new Map();
     this.crates = [];
     this.survivorSpawns = [];
+    this.obstacles = new Map();
     this.sprites = makeSprites();
+    const rng = mulberry32(this.seed ^ 0x9E3779B9);
+    this.ri = (a, b) => a + Math.floor(rng() * (b - a + 1));
+    this.rf = rng;
     this.generate();
+    this.pristine = this.grid.slice();
+    this.buildObstacles();
+    this.minimap = this.buildMinimap();
+  }
+
+  buildObstacles() {
+    this.obstacles = new Map();
+    for (let ty = 0; ty < MAP_H; ty++) {
+      for (let tx = 0; tx < MAP_W; tx++) {
+        this.addObstacle(tx, ty);
+      }
+    }
+  }
+
+  addObstacle(tx, ty) {
+    const t = this.get(tx, ty);
+    if (t !== T.TREE && t !== T.ROCK) return;
+    this.obstacles.set(`${tx},${ty}`, {
+      tx, ty,
+      x: tx * TILE + TILE / 2,
+      y: ty * TILE + TILE / 2,
+      r: t === T.TREE ? NAT.treeR : NAT.rockR,
+    });
+  }
+
+  removeObstacle(tx, ty) {
+    this.obstacles.delete(`${tx},${ty}`);
+  }
+
+  hitObstacle(x, y) {
+    const tx = Math.floor(x / TILE);
+    const ty = Math.floor(y / TILE);
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const o = this.obstacles.get(`${tx + dx},${ty + dy}`);
+        if (o) {
+          const ddx = x - o.x;
+          const ddy = y - o.y;
+          if (ddx * ddx + ddy * ddy < o.r * o.r) return o;
+        }
+      }
+    }
+    return null;
+  }
+
+  rebuildMinimap() {
     this.minimap = this.buildMinimap();
   }
 
@@ -209,17 +265,23 @@ export class World {
   }
 
   tileHp(tx, ty) {
-    return this.damage.get(`${tx},${ty}`) ?? TILE_HP;
+    const key = `${tx},${ty}`;
+    return this.damage.get(key) ?? tileMaxHp(this.get(tx, ty));
+  }
+
+  tileHpMax(tx, ty) {
+    return tileMaxHp(this.get(tx, ty));
   }
 
   damageTile(tx, ty, dmg, onBreak) {
-    if (!this.isSolid(tx, ty)) return;
+    const t = this.get(tx, ty);
+    if (t !== T.WALL && t !== T.TREE && t !== T.ROCK) return;
     const key = `${tx},${ty}`;
     const hp = this.tileHp(tx, ty) - dmg;
     if (hp <= 0) {
-      const t = this.get(tx, ty);
       this.set(tx, ty, t === T.WALL ? T.FLOOR : T.GRASS);
       this.damage.delete(key);
+      if (t !== T.WALL) this.removeObstacle(tx, ty);
       this.updateMinimapTile(tx, ty);
       if (onBreak) onBreak(tx, ty);
     } else {
@@ -231,9 +293,14 @@ export class World {
     for (let i = 0; i < 500; i++) {
       const tx = randInt(2, MAP_W - 3);
       const ty = randInt(2, MAP_H - 3);
-      if (!this.isSolid(tx, ty)) return { tx, ty };
+      if (!this.isBlocked(tx, ty)) return { tx, ty };
     }
     return { tx: Math.floor(MAP_W / 2), ty: Math.floor(MAP_H / 2) };
+  }
+
+  isBlocked(tx, ty) {
+    const t = this.get(tx, ty);
+    return t === T.WALL || t === T.TREE || t === T.ROCK;
   }
 
   tileCenter(tx, ty) {
@@ -242,16 +309,18 @@ export class World {
 
   generate() {
     const g = this.grid;
+    const ri = this.ri;
+    const rf = this.rf;
     for (let i = 0; i < g.length; i++) g[i] = T.GRASS;
 
     for (let i = 0; i < 6000; i++) {
-      const tx = randInt(0, MAP_W - 1);
-      const ty = randInt(0, MAP_H - 1);
+      const tx = ri(0, MAP_W - 1);
+      const ty = ri(0, MAP_H - 1);
       g[ty * MAP_W + tx] = T.TREE;
     }
     for (let i = 0; i < 1700; i++) {
-      const tx = randInt(0, MAP_W - 1);
-      const ty = randInt(0, MAP_H - 1);
+      const tx = ri(0, MAP_W - 1);
+      const ty = ri(0, MAP_H - 1);
       g[ty * MAP_W + tx] = T.ROCK;
     }
 
@@ -274,10 +343,12 @@ export class World {
   }
 
   placeBuilding() {
-    const w = randInt(7, 13);
-    const h = randInt(6, 11);
-    const x0 = randInt(2, MAP_W - w - 3);
-    const y0 = randInt(2, MAP_H - h - 3);
+    const ri = this.ri;
+    const rf = this.rf;
+    const w = ri(7, 13);
+    const h = ri(6, 11);
+    const x0 = ri(2, MAP_W - w - 3);
+    const y0 = ri(2, MAP_H - h - 3);
     const x1 = x0 + w - 1;
     const y1 = y0 + h - 1;
 
@@ -295,26 +366,26 @@ export class World {
       }
     }
 
-    const side = randInt(0, 3);
+    const side = ri(0, 3);
     let dx = 0, dy = 0;
-    if (side === 0) { dx = randInt(x0 + 1, x1 - 1); dy = y0; }
-    else if (side === 1) { dx = randInt(x0 + 1, x1 - 1); dy = y1; }
-    else if (side === 2) { dx = x0; dy = randInt(y0 + 1, y1 - 1); }
-    else { dx = x1; dy = randInt(y0 + 1, y1 - 1); }
+    if (side === 0) { dx = ri(x0 + 1, x1 - 1); dy = y0; }
+    else if (side === 1) { dx = ri(x0 + 1, x1 - 1); dy = y1; }
+    else if (side === 2) { dx = x0; dy = ri(y0 + 1, y1 - 1); }
+    else { dx = x1; dy = ri(y0 + 1, y1 - 1); }
     this.set(dx, dy, T.DOOR);
 
-    const crates = randInt(2, 4);
+    const crates = ri(2, 4);
     for (let i = 0; i < crates; i++) {
-      const tx = randInt(x0 + 1, x1 - 1);
-      const ty = randInt(y0 + 1, y1 - 1);
+      const tx = ri(x0 + 1, x1 - 1);
+      const ty = ri(y0 + 1, y1 - 1);
       if (this.get(tx, ty) === T.FLOOR) {
         this.crates.push({ tx, ty, x: tx * TILE + TILE / 2, y: ty * TILE + TILE / 2 });
       }
     }
 
-    if (Math.random() < 0.4) {
-      const tx = randInt(x0 + 1, x1 - 1);
-      const ty = randInt(y0 + 1, y1 - 1);
+    if (rf() < 0.4) {
+      const tx = ri(x0 + 1, x1 - 1);
+      const ty = ri(y0 + 1, y1 - 1);
       if (this.get(tx, ty) === T.FLOOR) {
         this.survivorSpawns.push({ tx, ty, ...this.tileCenter(tx, ty) });
       }
@@ -361,9 +432,12 @@ export class World {
           case T.FLOOR: ctx.drawImage(sp.floor[v % 2], px, py); break;
           case T.DOOR: ctx.drawImage(sp.door, px, py); break;
           case T.WALL:
-            ctx.drawImage(sp.wall, px, py);
-            if (this.tileHp(tx, ty) < TILE_HP) {
-              const k = this.tileHp(tx, ty) / TILE_HP;
+          case T.TREE:
+          case T.ROCK: {
+            ctx.drawImage(t === T.WALL ? sp.wall : t === T.TREE ? sp.tree[v % 2] : sp.rock[v % 2], px, py);
+            const maxHp = this.tileHpMax(tx, ty);
+            if (this.tileHp(tx, ty) < maxHp) {
+              const k = this.tileHp(tx, ty) / maxHp;
               ctx.fillStyle = `rgba(0,0,0,${0.5 * (1 - k)})`;
               ctx.fillRect(px, py, TILE, TILE);
               ctx.strokeStyle = 'rgba(0,0,0,0.6)';
@@ -378,8 +452,7 @@ export class World {
               ctx.stroke();
             }
             break;
-          case T.TREE: ctx.drawImage(sp.tree[v % 2], px, py); break;
-          case T.ROCK: ctx.drawImage(sp.rock[v % 2], px, py); break;
+          }
         }
       }
     }

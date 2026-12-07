@@ -1,4 +1,4 @@
-import { TILE, MAP_W, MAP_H, WORLD_PX, PLAYER, DAY_LENGTH, NIGHT_LENGTH, SPAWN, BULLET, FARM } from './config.js';
+import { TILE, MAP_W, MAP_H, WORLD_PX, PLAYER, DAY_LENGTH, NIGHT_LENGTH, SPAWN, BULLET, FARM, CHOP, AUTOSAVE_EVERY } from './config.js';
 import { dist, randInt } from './utils.js';
 import { Input } from './input.js';
 import { Camera } from './camera.js';
@@ -10,6 +10,8 @@ import { Structures, STRUCTS, BUILD_ORDER } from './structures.js';
 import { Colony } from './colony.js';
 import { UI } from './ui.js';
 import { TouchControls } from './touch.js';
+import { encodeSave, decodeSave, serialize, applySave, autoSave, storageGet, storageSet, hasAutoSave } from './save.js';
+import { T } from './world.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -41,6 +43,8 @@ class Game {
     this.night = false;
     this.buildMode = false;
     this.spawnT = 0;
+    this.chopT = 0;
+    this.autosaveT = 0;
     this.gameOverFlag = false;
 
     const spawnTile = this.world.randomOpenTile();
@@ -61,13 +65,14 @@ class Game {
        <p>2D выживание в зомби-апокалипсисе</p>
        <div class="controls">
          <p><b>WASD</b> — движение · <b>Мышь</b> — прицел · <b>ЛКМ</b> — стрелять</p>
-         <p><b>E</b> — лутать ящики / позвать выжившего</p>
-         <p><b>B</b> — стройка базы · <b>Q</b> — аптечка · <b>F</b> — поесть</p>
+         <p><b>E</b> — лутать ящики / позвать выжившего · <b>X</b> — рубить/ломать</p>
+         <p><b>B</b> — стройка базы · <b>C</b> — колония · <b>K</b> — сейв · <b>Q</b> — аптечка · <b>F</b> — поесть</p>
          <p class="dim">Лутай дома, строй базу, находи выживших и селите их к себе.<br>
          Ночью зомби становятся быстрее и злее. Продержись как можно дольше!</p>
        </div>`,
       '▶ Начать игру',
       () => this.start(),
+      hasAutoSave() ? { label: '💾 Продолжить', onClick: () => this.continueFromSave() } : null,
     );
   }
 
@@ -85,16 +90,33 @@ class Game {
     this.start();
   }
 
+  continueFromSave() {
+    this.init();
+    try {
+      applySave(this, decodeSave(storageGet()));
+      this.ui.hideScreen();
+      this.ui.toast('💾 Игра загружена');
+      this.running = true;
+      this.lastTime = performance.now();
+      requestAnimationFrame((t) => this.loop(t));
+    } catch (e) {
+      this.ui.toast('❌ Сейв повреждён: ' + e.message + ' — начинаем заново');
+      this.start();
+    }
+  }
+
   solid(x, y) {
     const tx = Math.floor(x / TILE);
     const ty = Math.floor(y / TILE);
-    return this.world.isSolid(tx, ty) || this.structures.isSolidTile(tx, ty);
+    return this.world.isSolid(tx, ty) || this.world.hitObstacle(x, y) ||
+      this.structures.isSolidTile(tx, ty);
   }
 
   solidForZombie(x, y) {
     const tx = Math.floor(x / TILE);
     const ty = Math.floor(y / TILE);
-    return this.world.isSolid(tx, ty) || this.structures.isSolidTile(tx, ty, true);
+    return this.world.isSolid(tx, ty) || this.world.hitObstacle(x, y) ||
+      this.structures.isSolidTile(tx, ty, true);
   }
 
   playerTile() {
@@ -137,15 +159,29 @@ class Game {
     if (this.input.pressed('Escape')) {
       this.ui.closeBuild();
       if (this.ui.el.colonyPanel && !this.ui.el.colonyPanel.classList.contains('hidden')) this.ui.toggleColony();
+      if (this.ui.el.savePanel && !this.ui.el.savePanel.classList.contains('hidden')) this.ui.toggleSave();
     }
 
     if (this.input.pressed('KeyQ')) this.useMeds();
     if (this.input.pressed('KeyF')) this.useFood();
+    if (this.input.pressed('KeyK')) this.ui.toggleSave();
+
+    this.chopT -= dt;
+    if ((this.input.down('KeyX') || this.input.down('Space')) && this.chopT <= 0) {
+      this.chopT = CHOP.cd;
+      this.chop();
+    }
 
     this.player.update(dt, this.input, this.solid.bind(this), mouseWorld, this);
 
     this.handleInteractions();
     this.handleBuilding(mouseWorld);
+
+    this.autosaveT += dt;
+    if (this.autosaveT >= AUTOSAVE_EVERY) {
+      this.autosaveT = 0;
+      if (autoSave(this)) this.ui.toast('💾 Автосохранение');
+    }
 
     for (const b of this.bullets) {
       b.x += b.vx * dt;
@@ -198,6 +234,88 @@ class Game {
       this.res.food--;
       this.player.hp = Math.min(this.player.maxHp, this.player.hp + 15);
       this.ui.toast('🍖 Поел (+15 HP)');
+    }
+  }
+
+  chopTarget() {
+    const p = this.player;
+    let best = null;
+    const consider = (x, y, kind, obj) => {
+      const d = dist(p.x, p.y, x, y);
+      if (d <= CHOP.range && (!best || d < best.d)) best = { d, x, y, kind, obj };
+    };
+    const pt = this.playerTile();
+    for (let dy = -2; dy <= 2; dy++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        const tx = pt.tx + dx, ty = pt.ty + dy;
+        const t = this.world.get(tx, ty);
+        if (t !== T.TREE && t !== T.ROCK && t !== T.WALL) continue;
+        const c = this.world.tileCenter(tx, ty);
+        consider(c.x, c.y, t === T.TREE ? 'tree' : t === T.ROCK ? 'rock' : 'wall', { tx, ty });
+      }
+    }
+    for (const st of this.structures.list) {
+      consider(st.cx, st.cy, 'struct', st);
+    }
+    return best;
+  }
+
+  chop() {
+    const target = this.chopTarget();
+    if (!target) return;
+    if (target.kind === 'struct') {
+      const st = target.obj;
+      const def = STRUCTS[st.type];
+      const wasAlive = this.structures.list.includes(st);
+      this.structures.damage(st.tx, st.ty, CHOP.dmg, this);
+      if (wasAlive && !this.structures.list.includes(st)) {
+        const refund = Object.entries(def.cost)
+          .map(([res, n]) => `+${Math.floor(n / 2)} ${this.ui.resName(res)}`);
+        for (const [res, n] of Object.entries(def.cost)) {
+          this.res[res] = (this.res[res] ?? 0) + Math.floor(n / 2);
+        }
+        this.ui.toast(`🗂 ${def.name} разобрана: ${refund.join(', ')}`);
+      }
+    } else {
+      const { tx, ty } = target.obj;
+      const kind = target.kind;
+      this.world.damageTile(tx, ty, CHOP.dmg, () => {
+        if (kind === 'tree') {
+          this.res.wood += 3;
+          this.ui.toast('🪵 Срубил дерево: +3 дерева');
+        } else if (kind === 'rock') {
+          this.res.scrap += 2;
+          this.ui.toast('⛏ Разбил камень: +2 металлолома');
+        } else {
+          this.res.wood += 2;
+          this.ui.toast('🪵 Сломал стену: +2 дерева');
+        }
+      });
+    }
+  }
+
+  saveCode() {
+    return encodeSave(serialize(this));
+  }
+
+  importCode(text) {
+    const data = decodeSave(text);
+    applySave(this, data);
+    storageSet(text);
+    this.ui.toast('✅ Игра загружена из кода');
+  }
+
+  loadFromBrowser() {
+    const code = storageGet();
+    if (!code) {
+      this.ui.toast('В браузере нет сохранений');
+      return;
+    }
+    try {
+      applySave(this, decodeSave(code));
+      this.ui.toast('✅ Загружено из браузера');
+    } catch (e) {
+      this.ui.toast('❌ ' + e.message);
     }
   }
 
@@ -288,6 +406,16 @@ class Game {
     else if (farm && farm.farmState === 'growing' && this.res.water >= 1) hint = '[E] Полить 💧';
     if (surv) hint = `[E] Позвать ${surv.name} идти за тобой`;
     else if (crate) hint = '[E] Обыскать ящик';
+
+    if (!hint) {
+      const target = this.chopTarget();
+      if (target) {
+        if (target.kind === 'tree') hint = '[X] Срубить дерево 🪓';
+        else if (target.kind === 'rock') hint = '[X] Разбить камень ⛏';
+        else if (target.kind === 'wall') hint = '[X] Сломать стену 🪓';
+        else hint = `[X] Разобрать ${STRUCTS[target.obj.type].name.toLowerCase()}`;
+      }
+    }
 
     this.ui.setHint(hint);
   }

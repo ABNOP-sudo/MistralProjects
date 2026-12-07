@@ -16,6 +16,12 @@ export class UI {
       colonyPanel: document.getElementById('colony-panel'),
       colonyBody: document.getElementById('colony-body'),
       colonyClose: document.getElementById('colony-close'),
+      savePanel: document.getElementById('save-panel'),
+      saveText: document.getElementById('save-text'),
+      saveCopy: document.getElementById('save-copy'),
+      saveImport: document.getElementById('save-import'),
+      saveBrowser: document.getElementById('save-browser'),
+      saveClose: document.getElementById('save-close'),
       toasts: document.getElementById('toasts'),
       hint: document.getElementById('hint'),
       screen: document.getElementById('screen'),
@@ -25,6 +31,51 @@ export class UI {
     this.renderBuildList();
     this.el.buildClose.addEventListener('click', () => this.closeBuild());
     this.el.colonyClose.addEventListener('click', () => this.toggleColony());
+    this.el.saveClose.addEventListener('click', () => this.toggleSave());
+    this.el.saveCopy.addEventListener('click', () => this.copySave());
+    this.el.saveImport.addEventListener('click', () => {
+      const text = this.el.saveText.value;
+      if (!text.trim()) {
+        this.toast('Вставь код сохранения в поле');
+        return;
+      }
+      try {
+        this.game.importCode(text);
+        this.toggleSave();
+      } catch (e) {
+        this.toast('❌ ' + e.message);
+      }
+    });
+    this.el.saveBrowser.addEventListener('click', () => {
+      this.game.loadFromBrowser();
+      this.toggleSave();
+    });
+  }
+
+  toggleSave() {
+    const opening = this.el.savePanel.classList.contains('hidden');
+    this.el.savePanel.classList.toggle('hidden');
+    if (opening) {
+      this.el.saveText.value = '';
+      this.el.saveText.placeholder =
+        'Код сохранения появится здесь после «Копировать».\n' +
+        'Чтобы перенести игру на другое устройство — скопируй код и вставь его там же в это поле.';
+    }
+  }
+
+  copySave() {
+    const code = this.game.saveCode();
+    this.el.saveText.value = code;
+    const ok = () => this.toast('📋 Код сохранения в поле — скопируй его');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(ok, () => {
+        this.el.saveText.select();
+        ok();
+      });
+    } else {
+      this.el.saveText.select();
+      ok();
+    }
   }
 
   renderBuildList() {
@@ -159,13 +210,17 @@ export class UI {
     }, 3500);
   }
 
-  showScreen(html, buttonText, onStart) {
+  showScreen(html, buttonText, onStart, extraButton) {
     this.el.screen.classList.remove('hidden');
     this.el.screen.innerHTML = `
       <div class="screen-box">${html}</div>
+      ${extraButton ? `<button id="screen-btn2" class="screen-btn secondary">${extraButton.label}</button>` : ''}
       ${buttonText ? `<button id="screen-btn" class="screen-btn">${buttonText}</button>` : ''}`;
     if (buttonText) {
       document.getElementById('screen-btn').addEventListener('click', onStart);
+    }
+    if (extraButton) {
+      document.getElementById('screen-btn2').addEventListener('click', extraButton.onClick);
     }
   }
 

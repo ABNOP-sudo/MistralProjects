@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>Последний Рассвет — зомби выживание</title>
-  <link rel="stylesheet" href="css/style.css?v=7">
+  <link rel="stylesheet" href="css/style.css?v=8">
   <script>
     (function () {
       function showErr(msg) {
@@ -49,12 +49,23 @@
     <div id="colony-body"></div>
   </div>
 
+  <div id="save-panel" class="hidden">
+    <h3>💾 Сейв <button id="save-close" class="panel-close">✕</button></h3>
+    <div class="save-actions">
+      <button id="save-copy" class="save-btn">📋 Копировать код</button>
+      <button id="save-import" class="save-btn">📥 Загрузить из поля</button>
+      <button id="save-browser" class="save-btn">🗄 Загрузить из браузера</button>
+    </div>
+    <textarea id="save-text" rows="6" spellcheck="false"></textarea>
+    <p class="dim save-note">Автосохранение каждые 25 сек. Код можно скопировать и перенести на другое устройство.</p>
+  </div>
+
   <div id="hint"></div>
   <div id="toasts"></div>
   <div id="vignette"></div>
 
   <div id="screen" class="hidden"></div>
 
-  <script type="module" src="js/main.js?v=7"></script>
+  <script type="module" src="js/main.js?v=8"></script>
 </body>
 </html>

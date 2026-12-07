@@ -3,6 +3,8 @@ import { rand, angleTo, dist, clamp } from './utils.js';
 
 let idCounter = 0;
 
+export function setIdCounter(v) { idCounter = v; }
+
 export class Survivor {
   constructor(x, y, name) {
     this.id = ++idCounter;

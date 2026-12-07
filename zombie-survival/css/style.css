@@ -284,6 +284,50 @@ html, body {
 }
 .panel-close:hover { background: #5a4a35; }
 
+/* ---------- Save panel ---------- */
+#save-panel {
+  position: fixed;
+  right: 14px;
+  top: 90px;
+  background: rgba(20, 18, 16, 0.94);
+  border: 1px solid #5a4a35;
+  border-radius: 10px;
+  padding: 12px;
+  width: 290px;
+  z-index: 11;
+}
+#save-panel.hidden { display: none; }
+#save-panel h3 { font-size: 15px; margin-bottom: 8px; }
+.save-actions { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.save-btn {
+  background: #2e2a24;
+  border: 1px solid #5a4a35;
+  color: #eee;
+  padding: 9px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-family: inherit;
+  text-align: left;
+}
+.save-btn:hover { background: #3d382f; }
+#save-text {
+  width: 100%;
+  box-sizing: border-box;
+  background: #14120f;
+  border: 1px solid #4a4034;
+  color: #cfe3b8;
+  font-family: monospace;
+  font-size: 11px;
+  padding: 8px;
+  border-radius: 6px;
+  resize: vertical;
+  word-break: break-all;
+}
+.save-note { font-size: 11px; margin: 8px 0 0; }
+.screen-btn.secondary { background: #3d382f; }
+.screen-btn.secondary:hover { background: #5a4a35; }
+
 /* ---------- Screens ---------- */
 #screen {
   position: fixed;
@@ -346,4 +390,15 @@ html, body {
     max-height: 46vh;
   }
   .colony-person button { padding: 8px 12px; font-size: 13px; }
+  #save-panel {
+    top: auto;
+    bottom: 132px;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: calc(100vw - 20px);
+    max-width: 480px;
+  }
+  .touch-actions { gap: 8px; }
+  .touch-btn { width: 52px; height: 52px; font-size: 20px; }
 }
