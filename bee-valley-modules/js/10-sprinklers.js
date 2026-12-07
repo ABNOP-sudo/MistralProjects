@@ -22,17 +22,13 @@ function updateSprinklers(dt) {
 
 function toggleSprinkler() {
   if (state.sprinkler === 'none') { msg('У вас нет поливалки — купите в магазине (B)'); return; }
-  const near = state.placedSprinklers.find(sp => Math.hypot(sp.x - player.x, sp.y - player.y) < 60);
-  if (near) {
-    state.placedSprinklers = state.placedSprinklers.filter(s => s !== near);
-    msg('Поливалка поднята');
-    return;
-  }
   const def = SPRINKLERS.find(s => s.id === state.sprinkler);
-  if (state.placedSprinklers.length >= def.count) { msg('Лимит поливалок этого тира: ' + def.count); return; }
   const pf = playerField();
   if (!pf) { msg('Встаньте на поле, чтобы поставить поливалку'); return; }
+  // лимит: самая старая поливалка автоматически убирается, новую ставить можно всегда
+  let replaced = false;
+  while (state.placedSprinklers.length >= def.count) { state.placedSprinklers.shift(); replaced = true; }
   state.placedSprinklers.push({ field: pf.id, x: player.x, y: player.y, timer: 0 });
-  msg('Поливалка установлена: ' + pf.name);
+  msg(replaced ? 'Поливалка установлена: ' + pf.name + ' (старая убрана)' : 'Поливалка установлена: ' + pf.name);
 }
 
