@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>Последний Рассвет — зомби выживание</title>
-  <link rel="stylesheet" href="css/style.css?v=6">
+  <link rel="stylesheet" href="css/style.css?v=7">
   <script>
     (function () {
       function showErr(msg) {
@@ -40,8 +40,13 @@
   </div>
 
   <div id="build-menu" class="hidden">
-    <h3>🔨 Стройка <span class="dim">(B — закрыть)</span></h3>
+    <h3>🔨 Стройка <span class="dim">(B — закрыть)</span> <button id="build-close" class="panel-close">✕</button></h3>
     <div id="build-list"></div>
+  </div>
+
+  <div id="colony-panel" class="hidden">
+    <h3>👥 Колония <button id="colony-close" class="panel-close">✕</button></h3>
+    <div id="colony-body"></div>
   </div>
 
   <div id="hint"></div>
@@ -50,6 +55,6 @@
 
   <div id="screen" class="hidden"></div>
 
-  <script type="module" src="js/main.js?v=6"></script>
+  <script type="module" src="js/main.js?v=7"></script>
 </body>
 </html>

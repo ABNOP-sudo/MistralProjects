@@ -70,34 +70,57 @@ export class Player {
   }
 
   draw(ctx) {
-    const bob = this.moving ? Math.sin(this.walkT) * 1.5 : 0;
+    const bob = this.moving ? Math.sin(this.walkT) * 1.2 : 0;
+    const step = this.moving ? Math.sin(this.walkT) : 0;
     ctx.save();
     ctx.translate(this.x, this.y + bob);
 
     ctx.fillStyle = 'rgba(0,0,0,0.25)';
     ctx.beginPath();
-    ctx.ellipse(0, 8, 10, 4, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 9, 9, 3.5, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    ctx.strokeStyle = '#3a3f4a';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-3, 4);
+    ctx.lineTo(-3 + step * 3, 9);
+    ctx.moveTo(3, 4);
+    ctx.lineTo(3 - step * 3, 9);
+    ctx.stroke();
 
     ctx.fillStyle = '#3e6fa3';
     ctx.beginPath();
-    ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+    ctx.roundRect(-6, -4, 12, 10, 3);
     ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.2)';
+    ctx.fillRect(-6, 2, 12, 2);
 
-    ctx.fillStyle = '#274b70';
-    ctx.fillRect(-this.radius, -2, this.radius * 2, 3);
-
+    const ax = Math.cos(this.aim);
+    const ay = Math.sin(this.aim);
     ctx.strokeStyle = '#e8c98f';
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.moveTo(Math.cos(this.aim) * 6, Math.sin(this.aim) * 6);
-    ctx.lineTo(Math.cos(this.aim) * 16, Math.sin(this.aim) * 16);
+    ctx.moveTo(0, -1);
+    ctx.lineTo(ax * 9, ay * 9 - 1);
     ctx.stroke();
+
+    ctx.fillStyle = '#2c2f36';
+    ctx.fillRect(ax * 9 - 2, ay * 9 - 3, 9, 3);
 
     ctx.fillStyle = '#f0d3a0';
     ctx.beginPath();
-    ctx.arc(0, -2, 6, 0, Math.PI * 2);
+    ctx.arc(0, -8, 5.5, 0, Math.PI * 2);
     ctx.fill();
+    ctx.fillStyle = '#5a4632';
+    ctx.beginPath();
+    ctx.arc(0, -10, 5.2, Math.PI, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#222';
+    ctx.fillRect(ax * 2 - 1, -8.5, 1.5, 1.5);
+    ctx.fillRect(ax * 4 - 1, -8.5, 1.5, 1.5);
+
     ctx.restore();
   }
 }

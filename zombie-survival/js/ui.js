@@ -1,3 +1,5 @@
+import { STRUCTS } from './structures.js';
+
 export class UI {
   constructor(game) {
     this.game = game;
@@ -10,6 +12,10 @@ export class UI {
       people: document.getElementById('hud-people'),
       buildMenu: document.getElementById('build-menu'),
       buildList: document.getElementById('build-list'),
+      buildClose: document.getElementById('build-close'),
+      colonyPanel: document.getElementById('colony-panel'),
+      colonyBody: document.getElementById('colony-body'),
+      colonyClose: document.getElementById('colony-close'),
       toasts: document.getElementById('toasts'),
       hint: document.getElementById('hint'),
       screen: document.getElementById('screen'),
@@ -17,6 +23,8 @@ export class UI {
     };
     this.selectedStruct = null;
     this.renderBuildList();
+    this.el.buildClose.addEventListener('click', () => this.closeBuild());
+    this.el.colonyClose.addEventListener('click', () => this.toggleColony());
   }
 
   renderBuildList() {
@@ -37,7 +45,7 @@ export class UI {
   }
 
   resName(r) {
-    return { wood: '🪵', scrap: '🔧', food: '🍖', meds: '💊', ammo: '🔫' }[r] || r;
+    return { wood: '🪵', scrap: '🔧', food: '🍖', meds: '💊', ammo: '🔫', seeds: '🌱', water: '💧' }[r] || r;
   }
 
   selectStruct(key) {
@@ -62,6 +70,49 @@ export class UI {
     this.selectStruct(null);
   }
 
+  toggleColony() {
+    this.el.colonyPanel.classList.toggle('hidden');
+    if (!this.el.colonyPanel.classList.contains('hidden')) this.renderColony();
+  }
+
+  renderColony() {
+    const g = this.game;
+    const rows = [];
+    for (const s of g.structures.workplaces()) {
+      const workers = g.colony.workersFor(g, s, s.type);
+      const info = s.type === 'farm' ? g.structures.farmInfo(s) : `${workers.length}/2 работников`;
+      rows.push(`<div class="colony-ws"><span>${STRUCTS[s.type].icon} ${STRUCTS[s.type].name} #${s.id}</span><small>${info}</small></div>`);
+    }
+    if (!rows.length) rows.push('<div class="colony-ws dim">Построек с работами нет — построй ферму 🌾 или колодец 💧</div>');
+
+    const people = g.colony.residents.map((r) => {
+      let job = '🍂 без работы';
+      if (r.job) {
+        const s = g.structures.list.find((o) => o.id === r.job.id);
+        job = s ? `${STRUCTS[s.type].icon} ${STRUCTS[s.type].name} #${s.id}` : '🍂 без работы';
+      }
+      return `<div class="colony-person"><span>${r.name}</span><small>${job}</small><button data-id="${r.id}">Сменить</button></div>`;
+    }).join('');
+
+    this.el.colonyBody.innerHTML = `
+      <div class="colony-res">
+        🍖 ${g.res.food} · 💧 ${g.res.water} · 🌱 ${g.res.seeds} · 🪵 ${g.res.wood} · 🔧 ${g.res.scrap}
+      </div>
+      <h4>Работы</h4>${rows.join('')}
+      <h4>Жители (${g.colony.count()})</h4>
+      ${people || '<div class="dim">Пока никого нет</div>'}`;
+
+    for (const btn of this.el.colonyBody.querySelectorAll('button[data-id]')) {
+      btn.addEventListener('click', () => {
+        const r = g.colony.residents.find((v) => v.id === Number(btn.dataset.id));
+        if (r) {
+          g.colony.cycleJob(g, r);
+          this.renderColony();
+        }
+      });
+    }
+  }
+
   get buildOpen() {
     return !this.el.buildMenu.classList.contains('hidden');
   }
@@ -79,6 +130,8 @@ export class UI {
       `<span>${this.resName('wood')} ${g.res.wood}</span>` +
       `<span>${this.resName('scrap')} ${g.res.scrap}</span>` +
       `<span>${this.resName('food')} ${g.res.food}</span>` +
+      `<span>${this.resName('water')} ${g.res.water}</span>` +
+      `<span>${this.resName('seeds')} ${g.res.seeds}</span>` +
       `<span>${this.resName('meds')} ${g.res.meds}</span>` +
       `<span>${this.resName('ammo')} ${g.res.ammo}</span>`;
     this.el.people.textContent = `👥 ${g.colony.count()} · 🛏️ ${g.structures.beds().length}`;

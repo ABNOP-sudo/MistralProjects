@@ -17,6 +17,8 @@ export class Zombie {
     this.wanderT = 0;
     this.wanderDir = rand(0, Math.PI * 2);
     this.walkT = 0;
+    this.faceA = rand(0, Math.PI * 2);
+    this.tint = randInt(0, 2);
   }
 
   tryMove(nx, ny, solidFn) {
@@ -50,6 +52,7 @@ export class Zombie {
 
     if (chasing) {
       const a = angleTo(this.x, this.y, player.x, player.y);
+      this.faceA = a;
       dirX = Math.cos(a);
       dirY = Math.sin(a);
       const speed = night ? ZOMBIE.nightSpeed : this.speed + 12;
@@ -76,6 +79,7 @@ export class Zombie {
       }
       dirX = Math.cos(this.wanderDir) * 0.5;
       dirY = Math.sin(this.wanderDir) * 0.5;
+      this.faceA = this.wanderDir;
       this.tryMove(this.x + dirX * this.speed * dt, this.y + dirY * this.speed * dt, solidFn);
       this.walkT += dt * 4;
     }
@@ -85,24 +89,67 @@ export class Zombie {
   }
 
   draw(ctx) {
-    const bob = Math.sin(this.walkT) * 1.5;
+    const bob = Math.sin(this.walkT) * 1.2;
+    const step = Math.sin(this.walkT);
+    const skins = ['#6d8a5a', '#7a8f62', '#5f7a50'];
+    const shirts = ['#4a3f3a', '#3d4450', '#54432e'];
+    const skin = skins[this.tint];
+    const shirt = shirts[this.tint];
     ctx.save();
     ctx.translate(this.x, this.y + bob);
+
     ctx.fillStyle = 'rgba(0,0,0,0.25)';
     ctx.beginPath();
-    ctx.ellipse(0, 8, 10, 4, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 9, 9, 3.5, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#5c7a45';
+
+    ctx.strokeStyle = '#333a30';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+    ctx.moveTo(-3, 4);
+    ctx.lineTo(-3 + step * 2.5, 9);
+    ctx.moveTo(3, 4);
+    ctx.lineTo(3 - step * 2.5, 9);
+    ctx.stroke();
+
+    const fa = this.faceA;
+    const fx = Math.cos(fa);
+    const fy = Math.sin(fa);
+
+    ctx.save();
+    ctx.rotate(Math.sin(this.walkT * 0.5) * 0.08);
+    ctx.fillStyle = shirt;
+    ctx.beginPath();
+    ctx.roundRect(-6, -4, 12, 10, 3);
     ctx.fill();
-    ctx.fillStyle = '#3d5530';
-    ctx.fillRect(-this.radius, -2, this.radius * 2, 3);
+
+    ctx.strokeStyle = skin;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-4, -2);
+    ctx.lineTo(fx * 11 - 2 + step * 2, fy * 11 - 2);
+    ctx.moveTo(4, -2);
+    ctx.lineTo(fx * 11 + 2 - step * 2, fy * 11 - 2);
+    ctx.stroke();
+
+    ctx.fillStyle = skin;
+    ctx.beginPath();
+    ctx.arc(fx * 3, -7 + fy * 2, 5.2, 0, Math.PI * 2);
+    ctx.fill();
     ctx.fillStyle = '#c9d6b0';
     ctx.beginPath();
-    ctx.arc(-3, -3, 2.4, 0, Math.PI * 2);
-    ctx.arc(3, -3, 2.4, 0, Math.PI * 2);
+    ctx.arc(fx * 5 - 1.5, -8 + fy * 2, 1.6, 0, Math.PI * 2);
+    ctx.arc(fx * 5 + 1.5, -8 + fy * 2, 1.6, 0, Math.PI * 2);
     ctx.fill();
+    ctx.fillStyle = '#1a1a1a';
+    ctx.beginPath();
+    ctx.arc(fx * 5 - 1.5, -8 + fy * 2, 0.7, 0, Math.PI * 2);
+    ctx.arc(fx * 5 + 1.5, -8 + fy * 2, 0.7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(90,20,20,0.5)';
+    ctx.fillRect(-4, 0, 3, 2);
+    ctx.restore();
     ctx.restore();
   }
 

@@ -1,4 +1,4 @@
-import { TILE, WORLD_PX, PLAYER, DAY_LENGTH, NIGHT_LENGTH, SPAWN, BULLET } from './config.js';
+import { TILE, MAP_W, MAP_H, WORLD_PX, PLAYER, DAY_LENGTH, NIGHT_LENGTH, SPAWN, BULLET, FARM } from './config.js';
 import { dist, randInt } from './utils.js';
 import { Input } from './input.js';
 import { Camera } from './camera.js';
@@ -35,7 +35,7 @@ class Game {
     this.zombies = [];
     this.bullets = [];
     this.survivors = [];
-    this.res = { wood: 20, scrap: 10, food: 10, meds: 2, ammo: 60 };
+    this.res = { wood: 20, scrap: 10, food: 10, meds: 2, ammo: 60, seeds: 3, water: 3 };
     this.time = 0;
     this.day = 1;
     this.night = false;
@@ -133,7 +133,11 @@ class Game {
     this.buildMode = this.ui.buildOpen;
 
     if (this.input.pressed('KeyB')) this.ui.toggleBuild();
-    if (this.input.pressed('Escape')) this.ui.closeBuild();
+    if (this.input.pressed('KeyC')) this.ui.toggleColony();
+    if (this.input.pressed('Escape')) {
+      this.ui.closeBuild();
+      if (this.ui.el.colonyPanel && !this.ui.el.colonyPanel.classList.contains('hidden')) this.ui.toggleColony();
+    }
 
     if (this.input.pressed('KeyQ')) this.useMeds();
     if (this.input.pressed('KeyF')) this.useFood();
@@ -203,12 +207,54 @@ class Game {
     const waiting = this.survivors.filter((s) => s.state === 'waiting');
     const surv = nearestOf(waiting, this.player.x, this.player.y, 70);
 
-    if (crate) {
+    const farm = nearestOf(this.structures.farms(), this.player.x, this.player.y, 80);
+    const farmActionable = farm && (farm.farmState === 'ready' ||
+      (farm.farmState === 'empty' && this.res.seeds >= 1) ||
+      (farm.farmState === 'growing' && this.res.water >= 1));
+
+    if (farmActionable) {
+      this.tendFarm(farm);
+    } else if (crate) {
       this.world.crates = this.world.crates.filter((c) => c !== crate);
       this.lootCrate();
     } else if (surv) {
       surv.state = 'following';
       this.ui.toast(`${surv.name} идёт за тобой! Отведи к кровати 🛏️`);
+    } else if (farm) {
+      if (farm.farmState === 'empty') this.ui.toast('Нужны семена 🌱 — ищи в ящиках');
+      else if (farm.farmState === 'growing') this.ui.toast('Нужна вода 💧 — построй колодец');
+    }
+  }
+
+  tendFarm(f) {
+    if (f.farmState === 'empty') {
+      if (this.res.seeds >= 1) {
+        this.res.seeds--;
+        f.farmState = 'growing';
+        f.growth = 0;
+        this.ui.toast('🌱 Посадил семена');
+      } else {
+        this.ui.toast('Нет семян 🌱');
+      }
+    } else if (f.farmState === 'growing') {
+      if (this.res.water >= 1) {
+        this.res.water--;
+        f.growth++;
+        if (f.growth >= FARM.growDays) {
+          f.farmState = 'ready';
+          this.ui.toast('🌾 Урожай созрел!');
+        } else {
+          this.ui.toast('💧 Полил грядку');
+        }
+      } else {
+        this.ui.toast('Нет воды 💧');
+      }
+    } else if (f.farmState === 'ready') {
+      this.res.food += FARM.harvestFood;
+      if (Math.random() < FARM.seedReturnChance) this.res.seeds++;
+      f.farmState = 'empty';
+      f.growth = 0;
+      this.ui.toast(`🌾 Собрал урожай: +${FARM.harvestFood} еды`);
     }
   }
 
@@ -233,9 +279,13 @@ class Game {
     const crate = nearestOf(this.world.crates, this.player.x, this.player.y, pr);
     const waiting = this.survivors.filter((s) => s.state === 'waiting');
     const surv = nearestOf(waiting, this.player.x, this.player.y, 70);
+    const farm = nearestOf(this.structures.farms(), this.player.x, this.player.y, 80);
 
     if (this.input.pressed('KeyE')) this.doInteract();
 
+    if (farm && farm.farmState === 'ready') hint = '[E] Собрать урожай 🌾';
+    else if (farm && farm.farmState === 'empty' && this.res.seeds >= 1) hint = '[E] Посадить семена 🌱';
+    else if (farm && farm.farmState === 'growing' && this.res.water >= 1) hint = '[E] Полить 💧';
     if (surv) hint = `[E] Позвать ${surv.name} идти за тобой`;
     else if (crate) hint = '[E] Обыскать ящик';
 
@@ -247,10 +297,12 @@ class Game {
     const found = [];
     for (let i = 0; i < rolls; i++) {
       const roll = Math.random();
-      if (roll < 0.35) { const n = randInt(3, 8); this.res.wood += n; found.push(`🪵×${n}`); }
-      else if (roll < 0.6) { const n = randInt(1, 4); this.res.scrap += n; found.push(`🔧×${n}`); }
-      else if (roll < 0.8) { const n = randInt(1, 3); this.res.food += n; found.push(`🍖×${n}`); }
-      else if (roll < 0.92) { const n = randInt(10, 25); this.res.ammo += n; found.push(`🔫×${n}`); }
+      if (roll < 0.26) { const n = randInt(3, 8); this.res.wood += n; found.push(`🪵×${n}`); }
+      else if (roll < 0.46) { const n = randInt(1, 4); this.res.scrap += n; found.push(`🔧×${n}`); }
+      else if (roll < 0.62) { const n = randInt(1, 3); this.res.food += n; found.push(`🍖×${n}`); }
+      else if (roll < 0.74) { const n = randInt(1, 3); this.res.seeds += n; found.push(`🌱×${n}`); }
+      else if (roll < 0.86) { const n = randInt(1, 3); this.res.water += n; found.push(`💧×${n}`); }
+      else if (roll < 0.95) { const n = randInt(10, 25); this.res.ammo += n; found.push(`🔫×${n}`); }
       else { const n = 1; this.res.meds += n; found.push(`💊×${n}`); }
     }
     this.ui.toast(`Найдено: ${found.join(', ')}`);
@@ -290,7 +342,7 @@ class Game {
     ctx.translate(-this.camera.x, -this.camera.y);
 
     this.world.draw(ctx, this.camera);
-    this.structures.draw(ctx);
+    this.structures.draw(ctx, this.time);
 
     for (const s of this.survivors) s.draw(ctx, this.night);
     for (const z of this.zombies) z.draw(ctx);
@@ -309,6 +361,39 @@ class Game {
 
     ctx.restore();
     this.drawDarkness(w, h);
+    this.drawMinimap(ctx);
+  }
+
+  drawMinimap(ctx) {
+    const size = Math.min(150, Math.max(96, window.innerWidth * 0.12));
+    const x = 12;
+    const y = 104;
+    ctx.save();
+    ctx.globalAlpha = 0.88;
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(x - 3, y - 3, size + 6, size + 6);
+    ctx.strokeStyle = '#555';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x - 3, y - 3, size + 6, size + 6);
+    ctx.drawImage(this.world.minimap, 0, 0, MAP_W, MAP_H, x, y, size, size);
+    const k = size / (MAP_W * TILE);
+    const dot = (wx, wy, color, r) => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x + wx * k, y + wy * k, r, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    for (const s of this.structures.list) {
+      if (s.type === 'torch') continue;
+      dot(s.cx, s.cy, '#ffb23e', 2);
+    }
+    for (const r of this.colony.residents) dot(r.x, r.y, '#d9b8ff', 2);
+    for (const s of this.survivors) {
+      if (s.state !== 'resident') dot(s.x, s.y, '#7fd0ff', 1.5);
+    }
+    for (const z of this.zombies) dot(z.x, z.y, '#e05a5a', 1.5);
+    dot(this.player.x, this.player.y, '#ffffff', 2.5);
+    ctx.restore();
   }
 
   drawDarkness(w, h) {

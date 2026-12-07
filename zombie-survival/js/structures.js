@@ -1,29 +1,35 @@
-import { TILE, WORLD_PX } from './config.js';
+import { TILE, WORLD_PX, FARM } from './config.js';
 
 export const STRUCTS = {
   wall: {
-    name: 'Стена', icon: '🧱', cost: { wood: 5 }, hp: 220, solid: true,
+    name: 'Стена', icon: '🧱', cost: { wood: 5 }, hp: 220, solid: true, w: 1, h: 1,
     desc: 'Крепкая стена против зомби',
   },
   door: {
-    name: 'Дверь', icon: '🚪', cost: { wood: 8 }, hp: 130, solid: false, solidForZombie: true,
+    name: 'Дверь', icon: '🚪', cost: { wood: 8 }, hp: 130, solid: false, solidForZombie: true, w: 1, h: 1,
     desc: 'Проходишь ты, зомби — нет',
   },
   bed: {
-    name: 'Кровать', icon: '🛏️', cost: { wood: 10, scrap: 2 }, hp: 80, solid: false, bed: true,
-    desc: 'Место для выжившего',
+    name: 'Кровать', icon: '🛏️', cost: { wood: 10, scrap: 2 }, hp: 80, solid: false, bed: true, w: 2, h: 1,
+    desc: 'Сон для жителя, размер 2×1',
   },
   farm: {
-    name: 'Грядка', icon: '🌱', cost: { wood: 12 }, hp: 60, solid: false, farm: true,
-    desc: '+2 еды каждый день',
+    name: 'Ферма', icon: '🌾', cost: { wood: 12 }, hp: 60, solid: false, farm: true, workplace: 1, w: 2, h: 2,
+    desc: 'Семена + вода → еда. Нужен фермер',
+  },
+  well: {
+    name: 'Колодец', icon: '💧', cost: { wood: 10, scrap: 6 }, hp: 140, solid: false, well: true, workplace: 2, w: 1, h: 1,
+    desc: '+2 воды в день, +1 за работника',
   },
   torch: {
-    name: 'Факел', icon: '🔥', cost: { wood: 3 }, hp: 40, solid: false, light: 130,
+    name: 'Факел', icon: '🔥', cost: { wood: 3 }, hp: 40, solid: false, light: 130, w: 1, h: 1,
     desc: 'Освещает ночь',
   },
 };
 
-export const BUILD_ORDER = ['wall', 'door', 'bed', 'farm', 'torch'];
+export const BUILD_ORDER = ['wall', 'door', 'bed', 'farm', 'well', 'torch'];
+
+let sid = 0;
 
 export class Structures {
   constructor() {
@@ -31,16 +37,24 @@ export class Structures {
   }
 
   at(tx, ty) {
-    return this.list.find((s) => s.tx === tx && s.ty === ty) || null;
+    return this.list.find((s) =>
+      tx >= s.tx && tx < s.tx + s.w && ty >= s.ty && ty < s.ty + s.h) || null;
   }
 
   canPlace(type, tx, ty, world, playerTile) {
-    if (tx < 1 || ty < 1 || tx * TILE >= WORLD_PX - TILE || ty * TILE >= WORLD_PX - TILE) return false;
-    if (this.at(tx, ty)) return false;
-    const t = world.get(tx, ty);
-    if (t === 3 || t === 5 || t === 6) return false;
-    if (world.crates.some((c) => c.tx === tx && c.ty === ty)) return false;
-    if (playerTile.tx === tx && playerTile.ty === ty) return false;
+    const def = STRUCTS[type];
+    for (let dy = 0; dy < def.h; dy++) {
+      for (let dx = 0; dx < def.w; dx++) {
+        const x = tx + dx;
+        const y = ty + dy;
+        if (x < 1 || y < 1 || x * TILE >= WORLD_PX - TILE || y * TILE >= WORLD_PX - TILE) return false;
+        if (this.at(x, y)) return false;
+        const t = world.get(x, y);
+        if (t === 3 || t === 5 || t === 6) return false;
+        if (world.crates.some((c) => c.tx === x && c.ty === y)) return false;
+        if (playerTile.tx === x && playerTile.ty === y) return false;
+      }
+    }
     return true;
   }
 
@@ -48,16 +62,20 @@ export class Structures {
     const def = STRUCTS[type];
     for (const [res, amount] of Object.entries(def.cost)) {
       if ((game.res[res] ?? 0) < amount) {
-        game.ui.toast(`Не хватает: ${res === 'wood' ? 'дерева' : res === 'scrap' ? 'металлолома' : res} ❌`);
+        game.ui.toast(`Не хватает: ${game.ui.resName(res)} ❌`);
         return false;
       }
     }
     for (const [res, amount] of Object.entries(def.cost)) game.res[res] -= amount;
     const s = {
-      type, tx, ty, hp: def.hp, maxHp: def.hp,
-      x: tx * TILE + TILE / 2, y: ty * TILE + TILE / 2,
-      cx: tx * TILE + TILE / 2, cy: ty * TILE + TILE / 2,
+      id: ++sid,
+      type, tx, ty, w: def.w, h: def.h, hp: def.hp, maxHp: def.hp,
+      x: tx * TILE, y: ty * TILE,
+      cx: tx * TILE + (def.w * TILE) / 2,
+      cy: ty * TILE + (def.h * TILE) / 2,
       occupantId: null,
+      farmState: 'empty',
+      growth: 0,
     };
     this.list.push(s);
     return true;
@@ -84,6 +102,9 @@ export class Structures {
         game.ui.toast(`${surv.name} остался(ась) без кровати!`);
       }
     }
+    for (const r of game.colony.residents) {
+      if (r.job && r.job.id === s.id) r.job = null;
+    }
   }
 
   freeBedNear(x, y, range) {
@@ -98,17 +119,11 @@ export class Structures {
     return best;
   }
 
-  beds() {
-    return this.list.filter((s) => STRUCTS[s.type].bed);
-  }
-
-  farms() {
-    return this.list.filter((s) => STRUCTS[s.type].farm);
-  }
-
-  lights() {
-    return this.list.filter((s) => STRUCTS[s.type].light);
-  }
+  beds() { return this.list.filter((s) => STRUCTS[s.type].bed); }
+  farms() { return this.list.filter((s) => STRUCTS[s.type].farm); }
+  wells() { return this.list.filter((s) => STRUCTS[s.type].well); }
+  lights() { return this.list.filter((s) => STRUCTS[s.type].light); }
+  workplaces() { return this.list.filter((s) => STRUCTS[s.type].workplace); }
 
   isSolidTile(tx, ty, forZombie = false) {
     const s = this.at(tx, ty);
@@ -119,75 +134,150 @@ export class Structures {
     return false;
   }
 
-  draw(ctx) {
+  draw(ctx, time) {
     for (const s of this.list) {
       const px = s.tx * TILE;
       const py = s.ty * TILE;
+      const w = s.w * TILE;
+      const h = s.h * TILE;
       switch (s.type) {
-        case 'wall':
-          ctx.fillStyle = '#9a5f38';
-          ctx.fillRect(px, py, TILE, TILE);
+        case 'wall': {
           ctx.strokeStyle = '#5e3a22';
           ctx.lineWidth = 2;
-          ctx.strokeRect(px + 1, py + 1, TILE - 2, TILE - 2);
-          ctx.beginPath();
-          ctx.moveTo(px, py + TILE / 3);
-          ctx.lineTo(px + TILE, py + TILE / 3);
-          ctx.moveTo(px, py + (TILE * 2) / 3);
-          ctx.lineTo(px + TILE, py + (TILE * 2) / 3);
-          ctx.stroke();
+          ctx.strokeRect(px + 1, py + 1, w - 2, h - 2);
+          ctx.fillStyle = '#9a5f38';
+          ctx.fillRect(px + 2, py + 2, w - 4, h - 4);
+          ctx.fillStyle = 'rgba(255,255,255,0.12)';
+          ctx.fillRect(px + 2, py + 2, w - 4, 3);
           break;
-        case 'door':
+        }
+        case 'door': {
           ctx.fillStyle = '#c98a3d';
-          ctx.fillRect(px + 4, py + 2, TILE - 8, TILE - 4);
+          ctx.fillRect(px + 4, py + 2, w - 8, h - 4);
+          ctx.fillStyle = 'rgba(0,0,0,0.25)';
+          for (let i = 0; i < 3; i++) ctx.fillRect(px + 7 + i * 7, py + 4, 1, h - 8);
           ctx.fillStyle = '#5e3a22';
-          ctx.fillRect(px + TILE - 12, py + TILE / 2 - 2, 5, 5);
+          ctx.fillRect(px + w - 12, py + h / 2 - 2, 5, 5);
           break;
-        case 'bed':
-          ctx.fillStyle = '#a33d3d';
-          ctx.fillRect(px + 4, py + 4, TILE - 8, TILE - 8);
-          ctx.fillStyle = '#e8e0d0';
-          ctx.fillRect(px + 7, py + 7, TILE - 14, 8);
-          break;
-        case 'farm':
-          ctx.fillStyle = '#5d452c';
-          ctx.fillRect(px + 2, py + 2, TILE - 4, TILE - 4);
-          ctx.fillStyle = '#4caf50';
-          ctx.fillRect(px + 8, py + 8, 6, 6);
-          ctx.fillRect(px + 18, py + 14, 6, 6);
-          ctx.fillRect(px + 10, py + 20, 6, 6);
-          break;
-        case 'torch':
+        }
+        case 'bed': {
           ctx.fillStyle = '#6e4a26';
-          ctx.fillRect(px + TILE / 2 - 2, py + TILE / 2 - 4, 4, 12);
-          ctx.fillStyle = '#ffb23e';
+          ctx.fillRect(px + 2, py + 3, w - 4, h - 6);
+          ctx.fillStyle = '#8a5f33';
+          ctx.fillRect(px + 8, py + 5, w - 12, h - 10);
+          ctx.fillStyle = '#e8e0d0';
+          ctx.fillRect(px + 10, py + 6, w - 30, h - 12);
+          ctx.fillStyle = '#a33d3d';
+          ctx.fillRect(px + w / 2 - 4, py + 5, w / 2 - 6, h - 10);
+          ctx.fillStyle = 'rgba(255,255,255,0.25)';
+          ctx.fillRect(px + w / 2 - 4, py + 5, w / 2 - 6, 4);
+          break;
+        }
+        case 'farm': {
+          ctx.fillStyle = '#5d452c';
+          ctx.fillRect(px + 2, py + 2, w - 4, h - 4);
+          ctx.fillStyle = '#4a3620';
+          for (let r = 0; r < 4; r++) ctx.fillRect(px + 4, py + 8 + r * 14, w - 8, 4);
+          if (s.farmState === 'growing') {
+            ctx.fillStyle = '#4caf50';
+            for (let r = 0; r < 4; r++) {
+              for (let c = 0; c < 4; c++) {
+                const hh = 4 + s.growth * 3;
+                ctx.fillRect(px + 10 + c * 12, py + 12 + r * 14 - hh, 4, hh);
+              }
+            }
+          } else if (s.farmState === 'ready') {
+            for (let r = 0; r < 4; r++) {
+              for (let c = 0; c < 4; c++) {
+                const sx = px + 10 + c * 12;
+                const sy = py + 12 + r * 14;
+                ctx.strokeStyle = '#c9a227';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(sx + 2, sy + 4);
+                ctx.lineTo(sx + 2, sy - 8);
+                ctx.stroke();
+                ctx.fillStyle = '#e8c34a';
+                ctx.fillRect(sx, sy - 12, 5, 7);
+              }
+            }
+          }
+          break;
+        }
+        case 'well': {
+          ctx.fillStyle = 'rgba(0,0,0,0.2)';
           ctx.beginPath();
-          ctx.arc(px + TILE / 2, py + TILE / 2 - 6, 5, 0, Math.PI * 2);
+          ctx.ellipse(px + 16, py + 24, 12, 6, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#8f8f88';
+          ctx.beginPath();
+          ctx.arc(px + 16, py + 16, 12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#1d3a5f';
+          ctx.beginPath();
+          ctx.arc(px + 16, py + 16, 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(120,190,255,0.5)';
+          ctx.beginPath();
+          ctx.arc(px + 14, py + 14, 3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#6e4a26';
+          ctx.fillRect(px + 4, py - 6, 3, 16);
+          ctx.fillRect(px + 25, py - 6, 3, 16);
+          ctx.fillRect(px + 2, py - 8, 28, 3);
+          ctx.strokeStyle = '#4a3620';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(px + 16, py - 5);
+          ctx.lineTo(px + 16, py + 8);
+          ctx.stroke();
+          ctx.fillStyle = '#6e4a26';
+          ctx.fillRect(px + 13, py + 8, 6, 5);
+          break;
+        }
+        case 'torch': {
+          ctx.fillStyle = '#6e4a26';
+          ctx.fillRect(px + 14, py + 10, 4, 16);
+          const fl = 1 + Math.sin(time * 9 + s.tx) * 0.15;
+          ctx.fillStyle = '#ff9633';
+          ctx.beginPath();
+          ctx.ellipse(px + 16, py + 8, 4 * fl, 6 * fl, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffd23e';
+          ctx.beginPath();
+          ctx.ellipse(px + 16, py + 9, 2 * fl, 3.5 * fl, 0, 0, Math.PI * 2);
           ctx.fill();
           break;
+        }
       }
       if (s.hp < s.maxHp) {
         ctx.fillStyle = 'rgba(0,0,0,0.5)';
-        ctx.fillRect(px + 4, py + TILE - 6, TILE - 8, 3);
+        ctx.fillRect(px + 4, py + h - 6, w - 8, 3);
         ctx.fillStyle = '#7ec96b';
-        ctx.fillRect(px + 4, py + TILE - 6, (TILE - 8) * (s.hp / s.maxHp), 3);
+        ctx.fillRect(px + 4, py + h - 6, (w - 8) * (s.hp / s.maxHp), 3);
       }
     }
   }
 
   drawGhost(ctx, type, tx, ty, valid) {
     if (!type) return;
+    const def = STRUCTS[type];
     const px = tx * TILE;
     const py = ty * TILE;
     ctx.save();
-    ctx.globalAlpha = 0.55;
+    ctx.globalAlpha = 0.5;
     ctx.fillStyle = valid ? '#7ec96b' : '#d05a5a';
-    ctx.fillRect(px, py, TILE, TILE);
-    ctx.globalAlpha = 0.9;
-    ctx.font = '16px sans-serif';
+    ctx.fillRect(px, py, def.w * TILE, def.h * TILE);
+    ctx.globalAlpha = 0.95;
+    ctx.font = '18px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(STRUCTS[type].icon, px + TILE / 2, py + TILE / 2 + 6);
+    ctx.fillText(def.icon, px + (def.w * TILE) / 2, py + (def.h * TILE) / 2 + 6);
     ctx.restore();
   }
-}
 
+  farmInfo(s) {
+    if (s.farmState === 'empty') return 'нужны семена';
+    if (s.farmState === 'growing') return `растёт (${s.growth}/${FARM.growDays}), нужна вода`;
+    return 'урожай готов!';
+  }
+}

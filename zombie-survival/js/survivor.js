@@ -13,6 +13,7 @@ export class Survivor {
     this.name = name;
     this.state = 'waiting';
     this.bed = null;
+    this.job = null;
     this.wanderT = 0;
     this.wanderTarget = null;
     this.walkT = 0;
@@ -83,7 +84,11 @@ export class Survivor {
         this.wanderT -= dt;
         if (this.wanderT <= 0) {
           this.wanderT = rand(2, 6);
-          const anchor = this.bed ? { x: this.bed.cx, y: this.bed.cy } : { x: player.x, y: player.y };
+          let anchor = this.bed ? { x: this.bed.cx, y: this.bed.cy } : { x: player.x, y: player.y };
+          if (this.job) {
+            const ws = game.structures.list.find((o) => o.id === this.job.id);
+            if (ws) anchor = { x: ws.cx, y: ws.cy };
+          }
           this.wanderTarget = {
             x: anchor.x + rand(-TILE * 3, TILE * 3),
             y: anchor.y + rand(-TILE * 3, TILE * 3),
@@ -95,43 +100,81 @@ export class Survivor {
   }
 
   draw(ctx, night) {
+    const sleeping = night && this.state === 'resident' && this.bed &&
+      Math.hypot(this.x - this.bed.cx, this.y - this.bed.cy) < 20;
+    const step = Math.sin(this.walkT);
+    const shirts = ['#b0915f', '#7f9fb0', '#a06a8a', '#8aa06a'];
+    const shirt = shirts[this.id % shirts.length];
+
     ctx.save();
     ctx.translate(this.x, this.y);
-    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+
+    if (sleeping) {
+      ctx.rotate(Math.PI / 2);
+      ctx.translate(2, 2);
+    } else {
+      ctx.fillStyle = 'rgba(0,0,0,0.25)';
+      ctx.beginPath();
+      ctx.ellipse(0, 9, 8, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.strokeStyle = '#3a3f4a';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.ellipse(0, 8, 9, 4, 0, 0, Math.PI * 2);
+    ctx.moveTo(-3, 4);
+    ctx.lineTo(-3 + (sleeping ? 0 : step * 3), 9);
+    ctx.moveTo(3, 4);
+    ctx.lineTo(3 - (sleeping ? 0 : step * 3), 9);
+    ctx.stroke();
+
+    ctx.fillStyle = shirt;
+    ctx.beginPath();
+    ctx.roundRect(-6, -4, 12, 10, 3);
     ctx.fill();
 
-    const sleeping = night && this.state === 'resident';
-    ctx.fillStyle = this.state === 'resident' ? '#8f5fb0' : '#b0915f';
+    ctx.strokeStyle = '#e8c98f';
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.arc(0, 0, SURVIVOR.radius, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.moveTo(-5, -2);
+    ctx.lineTo(-7, 2);
+    ctx.moveTo(5, -2);
+    ctx.lineTo(7, 2);
+    ctx.stroke();
+
     ctx.fillStyle = '#f0d3a0';
     ctx.beginPath();
-    ctx.arc(0, -2, 5, 0, Math.PI * 2);
+    ctx.arc(0, -8, 5.5, 0, Math.PI * 2);
     ctx.fill();
+    const hairColors = ['#3a2a1a', '#6a5a3a', '#1a1a1a', '#8a5a2a'];
+    ctx.fillStyle = hairColors[this.id % hairColors.length];
+    ctx.beginPath();
+    ctx.arc(0, -10, 5.2, Math.PI, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
 
     ctx.font = '10px sans-serif';
     ctx.textAlign = 'center';
     if (this.state === 'waiting') {
       ctx.fillStyle = '#ffd34d';
       ctx.font = 'bold 16px sans-serif';
-      ctx.fillText('!', 0, -16);
+      ctx.fillText('!', this.x, this.y - 20);
       ctx.fillStyle = '#fff';
       ctx.font = '10px sans-serif';
-      ctx.fillText(this.name, 0, -24);
-    } else if (this.state === 'following') {
-      ctx.fillStyle = '#7fd0ff';
-      ctx.fillText(this.name, 0, -16);
-    } else if (sleeping) {
+      ctx.fillText(this.name, this.x, this.y - 28);
+    } else {
+      ctx.fillStyle = this.state === 'resident' ? '#d9b8ff' : '#7fd0ff';
+      ctx.fillText(this.name, this.x, this.y - 20);
+      if (this.job) {
+        ctx.fillText(this.job.type === 'farm' ? '🌾' : '💧', this.x + 16, this.y - 20);
+      }
+    }
+    if (sleeping) {
       ctx.fillStyle = '#cfe6ff';
       ctx.font = '11px sans-serif';
-      ctx.fillText('zZ', 6, -14);
-    } else {
-      ctx.fillStyle = '#d9b8ff';
-      ctx.fillText(this.name, 0, -16);
+      ctx.fillText('zZ', this.x + 10, this.y - 10);
     }
-    ctx.restore();
   }
 }

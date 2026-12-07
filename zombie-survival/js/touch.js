@@ -60,6 +60,7 @@ export class TouchControls {
     const top = document.createElement('div');
     top.className = 'touch-top';
     this.topBar = top;
+    this.mkBtn(top, '👥', 'Колония: назначить жителей (C)', () => this.game.ui && this.game.ui.toggleColony());
     this.toggleBtn = this.mkBtn(top, '📱', 'Показать/скрыть сенсорное управление', () => this.enable(!this.shown));
     this.toggleBtn.classList.add('toggle');
     const fsSupported = document.documentElement.requestFullscreen ||

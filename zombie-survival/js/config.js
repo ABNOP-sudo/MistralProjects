@@ -1,6 +1,6 @@
 export const TILE = 32;
-export const MAP_W = 96;
-export const MAP_H = 96;
+export const MAP_W = 240;
+export const MAP_H = 240;
 
 export const WORLD_PX = MAP_W * TILE;
 
@@ -39,23 +39,30 @@ export const BULLET = { speed: 620, life: 0.7, damage: 16 };
 export const SPAWN = {
   nightInterval: 1.1,
   dayInterval: 9,
-  maxZombies: 55,
+  maxZombies: 70,
 };
 
+export const FARM = {
+  growDays: 2,
+  harvestFood: 3,
+  seedReturnChance: 0.6,
+};
+
+export const WELL_WATER = 2;
+
 export const DROP_CHANCES = [
-  { res: 'ammo', amount: [4, 8], chance: 0.4 },
-  { res: 'food', amount: [1, 2], chance: 0.2 },
-  { res: 'scrap', amount: [1, 3], chance: 0.15 },
+  { res: 'ammo', amount: [4, 8], chance: 0.35 },
+  { res: 'food', amount: [1, 2], chance: 0.18 },
+  { res: 'scrap', amount: [1, 3], chance: 0.14 },
+  { res: 'seeds', amount: [1, 2], chance: 0.1 },
+  { res: 'water', amount: [1, 2], chance: 0.1 },
 ];
 
 export const COLORS = {
-  grass: '#4a7c3f',
-  grassAlt: '#548747',
+  grass: '#4f7f42',
   road: '#8a8578',
-  roadLine: '#b7b1a0',
   floor: '#8c6f52',
-  floorAlt: '#97795b',
-  wall: '#6b625a',
+  wall: '#6f655c',
   door: '#a8743d',
   tree: '#2e5a2a',
   rock: '#7d7d76',
