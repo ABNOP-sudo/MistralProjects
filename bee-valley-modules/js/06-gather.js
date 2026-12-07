@@ -13,7 +13,7 @@ function toolHit() {
     if (fl.pollen <= 0) continue;
     const f = FIELDS.find(ff => ff.id === fl.field);
     if (!state.fields[f.id]) continue;
-    let amount = tool.rate * flowerBoost(fl.color) * (1 + 0.01 * buffStacks('balloon_aura')) * (1 + 0.5 * pollenMarkStacks()) * amuletMult('pollen') * guardPollenMult(fl.color);
+    let amount = tool.rate * flowerBoost(fl.color) * (1 + 0.01 * buffStacks('balloon_aura')) * (1 + 0.5 * pollenMarkStacks()) * amuletMult('pollen') * guardPollenMult(fl.color) * itemPollenMult(fl.color);
     if (superCrit) amount *= critMult * 2;
     else if (crit) amount *= critMult;
     const got = addPollen(Math.min(amount, fl.pollen), fl.color, fl.x, fl.y);
@@ -23,6 +23,15 @@ function toolHit() {
   }
   if (superCrit && hits > 0) spawnParticles(player.x, player.y - 20, '#c86bff', 10);
   else if (crit && hits > 0) spawnParticles(player.x, player.y - 20, '#9ff0c4', 6);
+
+  // фрукты: маленький шанс при копании родного поля фрукта
+  if (hits > 0) {
+    const pf = playerField();
+    if (pf) {
+      const fruit = Object.values(FRUITS).find(fr => fr.field === pf.id);
+      if (fruit && Math.random() < FRUIT_DROP_CHANCE) giveFruit(fruit.id);
+    }
+  }
 
   // урон мобам (пассивка Точной пчелы «Снайпер»: урон ×2; атака пчёл с наплечников +20% за единицу)
   const sniper = state.bees.some(b => b.id === 'precise');
@@ -56,6 +65,10 @@ function killMob(m) {
   spawnParticles(m.x, m.y, k.color, 12);
   msg(k.name + ' побеждён! +' + fmt(k.reward) + ' мёда');
   state.stats.mobsSlain++;
+  if (Math.random() < FRUIT_MOB_CHANCE) {
+    const pool = Object.keys(FRUITS);
+    giveFruit(pool[Math.floor(Math.random() * pool.length)]);
+  }
   if (Math.random() < k.egg) {
     state.eggs.basic = (state.eggs.basic || 0) + 1;
     msg('Моб оставил Обычное яйцо! Откройте его в магазине');
@@ -198,7 +211,7 @@ function bomb(cx, cy, radius, colorFilter) {
     const f = FIELDS.find(ff => ff.id === fl.field);
     if (!state.fields[f.id]) continue;
     if (colorFilter && fl.color !== colorFilter) continue;
-    let amount = Math.max(1, Math.floor(fl.pollen * 0.5)) * flowerBoost(fl.color) * guardBombMult(colorFilter);
+    let amount = Math.max(1, Math.floor(fl.pollen * 0.5)) * flowerBoost(fl.color) * guardBombMult(colorFilter) * itemPollenMult(colorFilter);
     amount *= 1 + 0.1 * buffStacks('bomb_combo');
     const got = addPollen(Math.min(amount, fl.pollen), fl.color, fl.x, fl.y);
     fl.pollen -= got;

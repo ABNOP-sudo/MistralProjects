@@ -72,6 +72,7 @@ function initDecor() {
     if (Math.hypot(x - STAR_ALTAR.x, y - STAR_ALTAR.y) < 70) bad = true;
     if (Math.hypot(x - KING_BEETLE.x, y - KING_BEETLE.y) < 110) bad = true;
     for (const sh of MAP_SHOPS) if (Math.hypot(x - sh.x, y - sh.y) < 80) bad = true;
+    if (Math.hypot(x - BLENDER.x, y - BLENDER.y) < 80) bad = true;
     if (bad) continue;
     const z = zoneAt(x, y);
     const zid = z ? z.id : 'grass';
@@ -1009,6 +1010,35 @@ function render() {
     }
   }
 
+  // Блендер — станция крафта (как в оригинале: стоит у соснового леса)
+  {
+    const b = BLENDER;
+    drawShadow(b.x, b.y + 24, 40, 12, 0.25);
+    ctx.fillStyle = '#8a94a6';
+    ctx.fillRect(b.x - 16, b.y - 6, 32, 30);
+    ctx.fillStyle = '#6f7889';
+    ctx.fillRect(b.x - 20, b.y + 18, 40, 8);
+    ctx.fillStyle = '#b8f0ff';
+    ctx.fillRect(b.x - 10, b.y + 2, 20, 16);
+    const fill = Math.min(1, state.crafting ? (1 - state.crafting.left / CRAFT_TIME) : 0);
+    if (fill > 0) {
+      ctx.fillStyle = 'rgba(255,255,255,0.5)';
+      ctx.fillRect(b.x - 10, b.y + 18 - 16 * fill, 20, 16 * fill);
+    }
+    ctx.fillStyle = '#c8556a';
+    ctx.fillRect(b.x - 12, b.y - 16, 24, 12);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('БЛЕНДЕР (E)', b.x, b.y + 44);
+    if (state.crafting) {
+      const c = CRAFTS.find(x => x.id === state.crafting.id);
+      ctx.fillStyle = '#ffe9a8';
+      ctx.fillText(c.name + ': ' + Math.ceil(state.crafting.left) + 'с', b.x, b.y - 26);
+    }
+    ctx.textAlign = 'left';
+  }
+
   // логово Королевского жука
   {
     const l = KING_BEETLE;
@@ -1174,6 +1204,7 @@ function render() {
     haste: 'Ускорение', focus: 'Фокус', red_boost: 'Красный импульс',
     blue_boost: 'Синий импульс', white_boost: 'Белый импульс',
     melody: 'Мелодия', love: 'Любовь', rage: 'Ярость',
+    oil: 'Масло', red_extract: 'Красный экстракт', blue_extract: 'Синий экстракт', enzymes: 'Энзимы',
   };
   for (const k of Object.keys(state.buffs)) {
     ctx.fillStyle = 'rgba(0,0,0,0.45)';

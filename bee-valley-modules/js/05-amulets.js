@@ -77,9 +77,9 @@ function icBlue() {
   return Math.min(0.9, (HATS.find(h => h.id === state.hat).icBlue || 0) + 0.15 * countGifted('cobalt'));
 }
 
-// мёд за пыльцу (Honey Per Pollen): Gifted Медовая пчела +25% за пчелу
+// мёд за пыльцу (Honey Per Pollen): Gifted Медовая пчела +25% за пчелу, Энзимы ×1.25
 function honeyPerPollen() {
-  return (1 + 0.25 * countGifted('honey')) * amuletMult('honey');
+  return (1 + 0.25 * countGifted('honey')) * amuletMult('honey') * enzymeHoneyMult();
 }
 
 function addPollen(amount, color, x, y) {

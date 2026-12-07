@@ -25,6 +25,9 @@ function snapshotData() {
     polarQuest: state.polarQuest,
     amulets: state.amulets,
     beetleKills: state.beetleKills,
+    fruits: state.fruits,
+    items: state.items,
+    crafting: state.crafting,
   };
 }
 
@@ -73,6 +76,14 @@ function loadSlot(n) {
   if (!state.guards || typeof state.guards !== 'object') state.guards = { left: null, right: null };
   state.guards.left = GUARDS.some(g => g.id === state.guards.left) ? state.guards.left : null;
   state.guards.right = GUARDS.some(g => g.id === state.guards.right) ? state.guards.right : null;
+  // фрукты/предметы: только числовые значения известных id
+  state.fruits = {};
+  for (const k of Object.keys(FRUITS)) state.fruits[k] = Math.max(0, Math.floor(Number((s.fruits || {})[k]) || 0));
+  state.items = {};
+  for (const c of CRAFTS) state.items[c.id] = Math.max(0, Math.floor(Number((s.items || {})[c.id]) || 0));
+  state.crafting = s.crafting && CRAFTS.some(c => c.id === s.crafting.id)
+    ? { id: s.crafting.id, left: Math.max(0, Number(s.crafting.left) || 0) }
+    : null;
   if (!state.polarQuest) newPolarQuest();
   else {
     // старые сейвы: квесты медведя больше не растут — нормализуем к базовой сложности,

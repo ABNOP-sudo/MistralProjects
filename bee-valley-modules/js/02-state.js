@@ -43,6 +43,9 @@ function newState() {
     polarQuest: null,
     amulets: { moon: null, star: null, beetle: null },
     beetleKills: 0,
+    fruits: {},
+    items: {},
+    crafting: null,
   };
 }
 

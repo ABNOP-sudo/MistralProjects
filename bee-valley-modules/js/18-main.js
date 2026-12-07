@@ -64,6 +64,8 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined') {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     BEES, EGGS, TOOLS, BAGS, BOOTS, HATS, GUARDS, MAP_SHOPS, FIELDS, QUESTS, TOKENS, MOB_KINDS, SPRINKLERS, /* [IC] INSTANT_CONVERTERS, */
+    FRUITS, CRAFTS, BLENDER, CRAFT_TIME, FRUIT_DROP_CHANCE, FRUIT_MOB_CHANCE, BUFFS,
+    craftItem, useItem, giveFruit, itemPollenMult, oilSpeedMult, enzymeHoneyMult, buffStacks, addBuff,
     rollBeeFromEgg, questProgress, checkQuests, toolHit, update, spawnToken, applyToken,
     toggleSprinkler, popBubble, updateSprinklers, /* [IC] useInstantConverter, */ icPercent,
     updateTargets, updateFrogs, getTargets: () => targets, getFrogs: () => frogs,

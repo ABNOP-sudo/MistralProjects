@@ -11,6 +11,19 @@ function update(dt) {
     checkPolarQuests();
   }
 
+  // таймер блендера — идёт в игре (как в оригинале), крафт по одному предмету за раз
+  if (state.crafting) {
+    state.crafting.left -= dt;
+    if (state.crafting.left <= 0) {
+      const c = CRAFTS.find(x => x.id === state.crafting.id);
+      state.items[c.id] = (state.items[c.id] || 0) + 1;
+      state.crafting = null;
+      msg('Блендер: готово — ' + c.name + '!');
+      spawnParticles(BLENDER.x, BLENDER.y - 20, '#b8f0ff', 10);
+      renderShop();
+    }
+  }
+
   // игрок
   let ix = 0, iy = 0;
   if (keys['w'] || keys['arrowup']) iy -= 1;
@@ -48,7 +61,7 @@ function update(dt) {
   }
 
   const hs = buffStacks('haste');
-  const sp = 190 * getBoots().speed * guardPlayerSpeed() * (hs ? 1.3 + 0.1 * hs : 1) * amuletMult('speed');
+  const sp = 190 * getBoots().speed * guardPlayerSpeed() * oilSpeedMult() * (hs ? 1.3 + 0.1 * hs : 1) * amuletMult('speed');
   if (spaceMode) {
     // космос: движение и покупка амулетов
     if (ix || iy) {
@@ -129,6 +142,12 @@ function update(dt) {
       msg(shop.name + ': ' + shop.sub + ' — добро пожаловать!');
       keys['e'] = false;
     }
+  }
+
+  // Блендер — крафт по E
+  if (!spaceMode && keys['e'] && Math.hypot(player.x - BLENDER.x, player.y - BLENDER.y) < 90) {
+    togglePanel('shop-panel', 'blender');
+    keys['e'] = false;
   }
 
   // Полярный медведь — разговор по E

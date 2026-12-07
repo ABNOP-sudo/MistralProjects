@@ -120,6 +120,32 @@ function renderShop() {
       html += '<h3>Шляпы</h3>';
       html += shopRow(dm.name, '-' + Math.round((1 - dm.cdr) * 100) + '% кулдаун, +' + Math.round((dm.icBlue || 0) * 100) + '% мгновенной синей конвертации', dm.price, owned, 'buyHat(\'' + dm.id + '\')');
     }
+  } else if (tab === 'blender') {
+    html += '<h3>Блендер</h3>';
+    html += '<div class="muted">Фрукты падают с маленьким шансом при копании родного поля (семечки — подсолнухи, земляника — земляничное поле, черника — поле синих цветов, ананас — ананасовая плантация) и с мобов.</div>';
+    html += '<div class="muted">Фрукты в сумке:</div>';
+    let anyFruit = false;
+    for (const f of Object.values(FRUITS)) {
+      const n = state.fruits[f.id] || 0;
+      if (n > 0) anyFruit = true;
+      html += '<div class="shop-row"><div><b style="color:' + f.color + '">' + f.name + '</b></div><div><span class="owned">' + n + ' шт.</span></div></div>';
+    }
+    if (!anyFruit) html += '<div class="muted">Пока пусто — копайте поля и побеждайте мобов!</div>';
+    if (state.crafting) {
+      const c = CRAFTS.find(x => x.id === state.crafting.id);
+      const pct = Math.round((1 - state.crafting.left / CRAFT_TIME) * 100);
+      html += '<h3>Блендер работает</h3>';
+      html += '<div class="shop-row"><div><b>' + c.name + '</b><div class="muted">Готовность: ' + pct + '% (ещё ' + Math.ceil(state.crafting.left) + 'с) — таймер идёт в игре</div></div></div>';
+    }
+    html += '<h3>Рецепты (по одному за раз)</h3>';
+    for (const c of CRAFTS) {
+      const have = state.fruits[c.fruit] || 0;
+      const enough = have >= c.need && state.honey >= c.honeyCost;
+      const has = (state.items[c.id] || 0) > 0;
+      html += '<div class="shop-row"><div><b>' + c.name + '</b><div class="muted">' + c.need + ' × ' + FRUITS[c.fruit].name + ' (' + Math.min(have, c.need) + '/' + c.need + ') + ' + fmt(c.honeyCost) + ' мёда — ' + c.desc + '</div></div>' +
+        '<div>' + (has ? '<button class="alt" onclick="useItem(\'' + c.id + '\')">Использовать (' + state.items[c.id] + ')</button> ' : '') +
+        (!state.crafting ? '<button onclick="craftItem(\'' + c.id + '\')"' + (enough ? '' : ' disabled') + '>Сварить</button>' : '') + '</div></div>';
+    }
   } else if (tab === 'eggs') {
     html += '<h3>Яйца</h3>';
     for (const e of EGGS) {
@@ -212,6 +238,30 @@ function buyGuard(id) {
 function shopRow(name, desc, price, owned, onclick) {
   return '<div class="shop-row"><div><b>' + name + '</b><div class="muted">' + desc + '</div></div>' +
     '<div>' + (owned ? '<span class="owned">куплено</span>' : '<button onclick="' + onclick + '">' + fmt(price) + ' мёда</button>') + '</div></div>';
+}
+
+function craftItem(id) {
+  const c = CRAFTS.find(x => x.id === id);
+  if (!c) return;
+  if (state.crafting) { msg('Блендер занят — сварите сначала ' + CRAFTS.find(x => x.id === state.crafting.id).name); return; }
+  if ((state.fruits[c.fruit] || 0) < c.need) { msg('Не хватает ' + FRUITS[c.fruit].name + ': ' + (state.fruits[c.fruit] || 0) + '/' + c.need); return; }
+  if (state.honey < c.honeyCost) { msg('Не хватает мёда: ' + fmt(c.honeyCost) + ' нужно'); return; }
+  state.fruits[c.fruit] -= c.need;
+  state.honey -= c.honeyCost;
+  state.crafting = { id: c.id, left: CRAFT_TIME };
+  msg('Блендер: варим ' + c.name + ' — ' + Math.round(CRAFT_TIME / 60) + ' минут');
+  saveGame();
+  renderShop();
+}
+
+function useItem(id) {
+  const c = CRAFTS.find(x => x.id === id);
+  if (!c || !(state.items[id] > 0)) return;
+  state.items[id]--;
+  addBuff(c.buff);
+  msg(c.name + ': ' + c.desc);
+  saveGame();
+  renderShop();
 }
 
 function buyTool(id) {

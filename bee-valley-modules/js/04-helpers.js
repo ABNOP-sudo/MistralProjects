@@ -69,6 +69,25 @@ function guardPlayerSpeed() {
 
 function guardBeeSpeed() { return ((getGuard('left') || {}).beeSpeed || 0) + ((getGuard('right') || {}).beeSpeed || 0); }
 
+// ---------------- Фрукты и предметы из блендера ----------------
+function giveFruit(fruitId) {
+  state.fruits[fruitId] = (state.fruits[fruitId] || 0) + 1;
+  msg('+1 ' + FRUITS[fruitId].name);
+}
+
+// ×1.25 пыльцы своего цвета от Красного/Синего экстракта
+function itemPollenMult(color) {
+  if (color === 'red' && buffStacks('red_extract')) return 1.25;
+  if (color === 'blue' && buffStacks('blue_extract')) return 1.25;
+  return 1;
+}
+
+// Масло: ×1.2 к скорости игрока и пчёл
+function oilSpeedMult() { return buffStacks('oil') ? 1.2 : 1; }
+
+// Энзимы: ×1.25 к мёду за пыльцу
+function enzymeHoneyMult() { return buffStacks('enzymes') ? 1.25 : 1; }
+
 function msg(text) {
   messages.push({ text, ttl: 3.5 });
   if (messages.length > 5) messages.shift();
@@ -97,6 +116,11 @@ const BUFFS = {
   precise_mark:{ dur: 60, cap: 3 },
   balloon_aura:{ dur: 10, cap: 10 },
   bomb_combo:  { dur: 5, cap: 5 },
+  // предметы из блендера — не стакаются (cap 1), повторное использование сбрасывает таймер
+  oil:          { dur: 600, cap: 1 },
+  red_extract:  { dur: 600, cap: 1 },
+  blue_extract: { dur: 600, cap: 1 },
+  enzymes:      { dur: 600, cap: 1 },
 };
 
 function addBuff(name) {

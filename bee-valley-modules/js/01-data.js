@@ -171,6 +171,27 @@ const SPRINKLERS = [
   { id: 'supreme', name: 'Верховный ороситель',    price: 50000000000,  count: 5, radius: 170, power: 1.0,  rate: 1.0 },
 ];
 
+// ---------------- Фрукты и крафты (блендер) ----------------
+// Фрукты падают с маленьким шансом при копании родного поля либо с убийства мобов (как в оригинале)
+const FRUITS = {
+  seeds:      { id: 'seeds',      name: 'Семечки подсолнуха', field: 'sunflower',  color: '#ffd23f' },
+  strawberry: { id: 'strawberry', name: 'Земляника',          field: 'strawberry', color: '#ff5a5a' },
+  blueberry:  { id: 'blueberry',  name: 'Черника',            field: 'blueflower', color: '#7fb2ff' },
+  pineapple:  { id: 'pineapple',  name: 'Ананас',             field: 'pineapple',  color: '#ffb84d' },
+};
+const FRUIT_DROP_CHANCE = 0.004; // за удар инструмента в родном поле фрукта
+const FRUIT_MOB_CHANCE = 0.03;   // с любого моба — случайный фрукт
+
+// Рецепты блендера — как в оригинале (вместо Королевского желе, которого у нас нет, — стоимость мёда)
+const CRAFT_TIME = 300; // 5 минут, таймер идёт в игре; блендер крафтит по одному предмету за раз
+const BLENDER = { x: 2180, y: 1620 }; // станция крафта на карте, у соснового леса
+const CRAFTS = [
+  { id: 'oil',          name: 'Масло',            fruit: 'seeds',      need: 50, honeyCost: 5000, buff: 'oil',          desc: '×1.2 к скорости пчёл и игрока на 10 минут' },
+  { id: 'red_extract',  name: 'Красный экстракт', fruit: 'strawberry', need: 50, honeyCost: 5000, buff: 'red_extract',  desc: '×1.25 к красной пыльце на 10 минут' },
+  { id: 'blue_extract', name: 'Синий экстракт',   fruit: 'blueberry',  need: 50, honeyCost: 5000, buff: 'blue_extract', desc: '×1.25 к синей пыльце на 10 минут' },
+  { id: 'enzymes',      name: 'Энзимы',           fruit: 'pineapple',  need: 50, honeyCost: 5000, buff: 'enzymes',      desc: '×1.25 к мёду за пыльцу на 10 минут' },
+];
+
 // ---------------- Поля ----------------
 const TILE = 44;
 // размеры полей — пропорции из официальной вики (Sunflower 20×33, Dandelion 36×18,

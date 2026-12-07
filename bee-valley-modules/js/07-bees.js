@@ -2,7 +2,7 @@
 // ---------------- Обновление пчёл ----------------
 function updateBee(bee, dt) {
   const def = BEES[bee.id];
-  const speed = def.speed * (1 + guardBeeSpeed() / 100) * (0.85 + 0.3 * Math.sin(bee.wobble + time * 3));
+  const speed = def.speed * (1 + guardBeeSpeed() / 100) * oilSpeedMult() * (0.85 + 0.3 * Math.sin(bee.wobble + time * 3));
   bee.abilityTimer -= dt;
 
   if (bee.state === 'idle') {
