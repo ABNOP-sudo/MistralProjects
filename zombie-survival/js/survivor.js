@@ -28,6 +28,7 @@ export class Survivor {
     if (okX) this.x = nx;
     const okY = !solidFn(this.x - r, ny - r) && !solidFn(this.x + r, ny - r) &&
       !solidFn(this.x - r, ny + r) && !solidFn(this.x + r, ny + r);
+    if (okY) this.y = ny;
   }
 
   moveToward(tx, ty, speed, dt, solidFn) {
