@@ -32,22 +32,31 @@ export class Player {
     if (input.down('KeyS') || input.down('ArrowDown')) dy += 1;
     if (input.down('KeyA') || input.down('ArrowLeft')) dx -= 1;
     if (input.down('KeyD') || input.down('ArrowRight')) dx += 1;
+    dx += input.touchMove.x;
+    dy += input.touchMove.y;
 
-    this.moving = dx !== 0 || dy !== 0;
+    const norm = Math.hypot(dx, dy);
+    this.moving = norm > 0.01;
     if (this.moving) {
-      const len = Math.hypot(dx, dy);
       this.walkT += dt * 10;
+      const k = Math.min(1, norm);
       this.tryMove(
-        clamp(this.x + (dx / len) * this.speed * dt, TILE, WORLD_PX - TILE),
-        clamp(this.y + (dy / len) * this.speed * dt, TILE, WORLD_PX - TILE),
+        clamp(this.x + (dx / Math.max(norm, 1)) * this.speed * k * dt, TILE, WORLD_PX - TILE),
+        clamp(this.y + (dy / Math.max(norm, 1)) * this.speed * k * dt, TILE, WORLD_PX - TILE),
         solidFn,
       );
     }
 
-    this.aim = angleTo(this.x, this.y, mouseWorld.x, mouseWorld.y);
+    if (input.touchAim.active) {
+      this.aim = input.touchAim.angle;
+    } else {
+      this.aim = angleTo(this.x, this.y, mouseWorld.x, mouseWorld.y);
+    }
+
+    const firing = game.buildMode ? false : (input.touchAim.active ? input.touchAim.firing : input.mouse.down);
 
     this.fireCd -= dt;
-    if (input.mouse.down && this.fireCd <= 0 && game.res.ammo > 0 && !game.buildMode) {
+    if (firing && this.fireCd <= 0 && game.res.ammo > 0) {
       this.fireCd = PLAYER.fireCooldown;
       game.res.ammo--;
       game.bullets.push({

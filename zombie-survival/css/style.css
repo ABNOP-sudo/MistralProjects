@@ -10,7 +10,74 @@ html, body {
   user-select: none;
 }
 
-#game { display: block; width: 100vw; height: 100vh; cursor: crosshair; }
+#game { display: block; width: 100vw; height: 100vh; cursor: crosshair; touch-action: none; }
+
+/* ---------- Touch controls ---------- */
+.touch-ui.hidden { display: none; }
+
+.touch-stick {
+  position: fixed;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  background: rgba(0, 0, 0, 0.25);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  display: none;
+  z-index: 15;
+}
+
+.touch-knob {
+  position: fixed;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  display: none;
+  z-index: 16;
+}
+
+.touch-actions {
+  position: fixed;
+  right: 12px;
+  bottom: 14px;
+  display: grid;
+  grid-template-columns: repeat(2, 58px);
+  gap: 10px;
+  z-index: 15;
+}
+
+.touch-btn {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-size: 24px;
+  line-height: 1;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  padding: 0;
+}
+.touch-btn:active { background: rgba(255, 255, 255, 0.3); }
+
+.touch-top {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  gap: 8px;
+  z-index: 15;
+}
+.touch-top .touch-btn { width: 42px; height: 42px; font-size: 18px; }
+.touch-btn.toggle.active { border-color: #ffb23e; background: rgba(255, 178, 62, 0.25); }
 
 /* ---------- HUD ---------- */
 #hud {

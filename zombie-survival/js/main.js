@@ -9,6 +9,7 @@ import { Survivor } from './survivor.js';
 import { Structures, STRUCTS, BUILD_ORDER } from './structures.js';
 import { Colony } from './colony.js';
 import { UI } from './ui.js';
+import { TouchControls } from './touch.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -20,6 +21,7 @@ class Game {
     this.buildStatic = { STRUCTS, BUILD_ORDER };
     this.ui = new UI(this);
     this.camera = new Camera();
+    this.touch = new TouchControls(this);
     this.running = false;
     this.lastTime = 0;
     this.showStartScreen();
@@ -133,16 +135,8 @@ class Game {
     if (this.input.pressed('KeyB')) this.ui.toggleBuild();
     if (this.input.pressed('Escape')) this.ui.closeBuild();
 
-    if (this.input.pressed('KeyQ') && this.res.meds > 0 && this.player.hp < this.player.maxHp) {
-      this.res.meds--;
-      this.player.hp = Math.min(this.player.maxHp, this.player.hp + 40);
-      this.ui.toast('💊 Аптечка использована (+40 HP)');
-    }
-    if (this.input.pressed('KeyF') && this.res.food > 0 && this.player.hp < this.player.maxHp) {
-      this.res.food--;
-      this.player.hp = Math.min(this.player.maxHp, this.player.hp + 15);
-      this.ui.toast('🍖 Поел (+15 HP)');
-    }
+    if (this.input.pressed('KeyQ')) this.useMeds();
+    if (this.input.pressed('KeyF')) this.useFood();
 
     this.player.update(dt, this.input, this.solid.bind(this), mouseWorld, this);
 
@@ -187,6 +181,51 @@ class Game {
     }
   }
 
+  useMeds() {
+    if (this.res.meds > 0 && this.player.hp < this.player.maxHp) {
+      this.res.meds--;
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + 40);
+      this.ui.toast('💊 Аптечка использована (+40 HP)');
+    }
+  }
+
+  useFood() {
+    if (this.res.food > 0 && this.player.hp < this.player.maxHp) {
+      this.res.food--;
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + 15);
+      this.ui.toast('🍖 Поел (+15 HP)');
+    }
+  }
+
+  doInteract() {
+    const pr = PLAYER.pickupRange;
+    const crate = nearestOf(this.world.crates, this.player.x, this.player.y, pr);
+    const waiting = this.survivors.filter((s) => s.state === 'waiting');
+    const surv = nearestOf(waiting, this.player.x, this.player.y, 70);
+
+    if (crate) {
+      this.world.crates = this.world.crates.filter((c) => c !== crate);
+      this.lootCrate();
+    } else if (surv) {
+      surv.state = 'following';
+      this.ui.toast(`${surv.name} идёт за тобой! Отведи к кровати 🛏️`);
+    }
+  }
+
+  tryPlaceAt(clientX, clientY) {
+    if (!this.ui.buildOpen || !this.ui.selectedStruct) return false;
+    const w = this.camera.toWorld(clientX, clientY);
+    const tx = Math.floor(w.x / TILE);
+    const ty = Math.floor(w.y / TILE);
+    if (this.structures.canPlace(this.ui.selectedStruct, tx, ty, this.world, this.playerTile())) {
+      if (this.structures.place(this.ui.selectedStruct, tx, ty, this)) {
+        this.ui.toast(`${STRUCTS[this.ui.selectedStruct].name} построена ✅`);
+        return true;
+      }
+    }
+    return false;
+  }
+
   handleInteractions() {
     let hint = '';
     const pr = PLAYER.pickupRange;
@@ -195,15 +234,7 @@ class Game {
     const waiting = this.survivors.filter((s) => s.state === 'waiting');
     const surv = nearestOf(waiting, this.player.x, this.player.y, 70);
 
-    if (this.input.pressed('KeyE')) {
-      if (crate) {
-        this.world.crates = this.world.crates.filter((c) => c !== crate);
-        this.lootCrate();
-      } else if (surv) {
-        surv.state = 'following';
-        this.ui.toast(`${surv.name} идёт за тобой! Отведи к кровати 🛏️`);
-      }
-    }
+    if (this.input.pressed('KeyE')) this.doInteract();
 
     if (surv) hint = `[E] Позвать ${surv.name} идти за тобой`;
     else if (crate) hint = '[E] Обыскать ящик';

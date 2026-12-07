@@ -3,6 +3,8 @@ export class Input {
     this.keys = new Set();
     this.pressedKeys = new Set();
     this.mouse = { x: 0, y: 0, down: false, clicked: false };
+    this.touchMove = { x: 0, y: 0 };
+    this.touchAim = { active: false, angle: 0, firing: false };
     this.canvas = canvas;
 
     window.addEventListener('keydown', (e) => {
