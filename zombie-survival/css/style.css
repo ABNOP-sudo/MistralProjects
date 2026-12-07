@@ -74,7 +74,7 @@ html, body {
   right: 12px;
   display: flex;
   gap: 8px;
-  z-index: 15;
+  z-index: 17;
 }
 .touch-top .touch-btn { width: 42px; height: 42px; font-size: 18px; }
 .touch-btn.toggle.active { border-color: #ffb23e; background: rgba(255, 178, 62, 0.25); }

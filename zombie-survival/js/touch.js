@@ -54,8 +54,12 @@ export class TouchControls {
     this.mkBtn(actions, '💊', 'Аптечка (Q)', () => this.game.useMeds && this.game.useMeds());
     this.mkBtn(actions, '🍖', 'Поесть (F)', () => this.game.useFood && this.game.useFood());
 
+    root.append(this.moveBase, this.moveKnob, this.aimBase, this.aimKnob, actions);
+    document.body.appendChild(root);
+
     const top = document.createElement('div');
     top.className = 'touch-top';
+    this.topBar = top;
     this.toggleBtn = this.mkBtn(top, '📱', 'Показать/скрыть сенсорное управление', () => this.enable(!this.shown));
     this.toggleBtn.classList.add('toggle');
     const fsSupported = document.documentElement.requestFullscreen ||
@@ -63,8 +67,8 @@ export class TouchControls {
     if (fsSupported) {
       this.mkBtn(top, '⛶', 'Полный экран', () => this.toggleFullscreen());
     }
+    document.body.appendChild(top);
 
-    root.append(this.moveBase, this.moveKnob, this.aimBase, this.aimKnob, actions, top);
     return root;
   }
 
