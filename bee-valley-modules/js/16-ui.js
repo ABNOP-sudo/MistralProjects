@@ -181,24 +181,54 @@ function renderShop() {
     } else {
       html += '<div class="muted">Улей расширен до максимума — 50 слотов!</div>';
     }
-    // [IC] html += '<div class="muted">Мгновенная конвертация: ' + Math.round(icPercent() * 100) + '% собранной пыльцы сразу в мёд</div>';
     html += '<div class="muted">Мёд за пыльцу: ' + Math.round(honeyPerPollen() * 100) + '% · Мгновенно: красная ' + Math.round(icRed() * 100) + '%, синяя ' + Math.round(icBlue() * 100) + '%</div>';
-    const byRarity = {};
-    for (const bee of state.bees) {
-      const def = BEES[bee.id];
-      byRarity[def.rarity] = byRarity[def.rarity] || [];
-      byRarity[def.rarity].push(bee);
-    }
-    for (const r of ['mythic', 'legendary', 'epic', 'rare', 'common']) {
-      if (!byRarity[r]) continue;
-      html += '<h4 style="color:' + RARITIES[r].hue + '">' + RARITIES[r].name + '</h4>';
-      byRarity[r].forEach((bee) => {
-        const gi = state.bees.indexOf(bee);
+
+    // 2D-улей: соты, фон ячейки = цвет редкости пчелы; клик по пчеле — меню
+    html += '<div class="hive-grid">';
+    for (let i = 0; i < slots; i++) {
+      const bee = state.bees[i];
+      if (bee) {
         const def = BEES[bee.id];
-        html += '<div class="shop-row"><div><b>' + def.name + (bee.gifted ? ' ★' : '') + '</b>' +
-          '<div class="muted">' + def.ability.label + ' (кд ' + Math.round(beeCd(bee)) + 'с), сбор ' + beeGather(bee).toFixed(1) + '</div></div>' +
-          '<div><button class="alt" onclick="releaseBee(' + gi + ')">Отпустить</button></div></div>';
-      });
+        const hue = RARITIES[def.rarity].hue;
+        const sel = i === hiveSel ? ' sel' : '';
+        html += '<div class="hive-cell' + sel + '" style="background:' + hue + '33;border-color:' + hue + '" title="' + def.name + (bee.gifted ? ' ★' : '') + ' — ' + RARITIES[def.rarity].name + '\n' + def.ability.label + ' (кд ' + Math.round(beeCd(bee)) + 'с), сбор ' + beeGather(bee).toFixed(1) + '" onclick="selectBee(' + i + ')">' +
+          '<div class="bemoji">🐝' + (bee.gifted ? '★' : '') + '</div><div class="bname">' + def.name.replace(' пчела', '').replace(' пчёлы', '') + '</div></div>';
+      } else {
+        html += '<div class="hive-cell empty" title="Пустая ячейка"><div class="bemoji">·</div><div class="bname">пусто</div></div>';
+      }
+    }
+    html += '</div>';
+
+    // меню выбранной пчелы
+    if (hiveSel >= 0 && state.bees[hiveSel]) {
+      const bee = state.bees[hiveSel];
+      const def = BEES[bee.id];
+      const r = RARITIES[def.rarity];
+      const refund = { common: 200, rare: 2000, epic: 15000, legendary: 100000, mythic: 600000 }[def.rarity];
+      html += '<div class="hive-menu">';
+      html += '<b style="color:' + r.hue + '">' + def.name + (bee.gifted ? ' ★ (одарённая)' : '') + '</b> <span class="muted">' + r.name + '</span>';
+      html += '<div class="muted">' + def.ability.label + ' · кд ' + Math.round(beeCd(bee)) + 'с · сбор ' + beeGather(bee).toFixed(1) + '</div>';
+      const mem = state.hatchEgg ? EGGS.find(e => e.id === state.hatchEgg) : null;
+      if (mem) {
+        const have = state.eggs[mem.id] || 0;
+        html += '<div style="margin-top:6px"><button onclick="rollBeeInSlot(' + hiveSel + ',\'' + mem.id + '\')">🐝 Заролить (' + mem.name + (have > 0 ? ', ' + have + ' шт.' : ', ' + fmt(mem.price) + ' мёда') + ')</button>' +
+          ' <button class="alt" onclick="releaseBee(' + hiveSel + ')">Убрать (+' + fmt(refund) + ')</button>' +
+          ' <button onclick="forgetHatchEgg()">Сменить яйцо</button>' +
+          ' <button onclick="hiveCancel()">Отмена</button></div>';
+      } else {
+        html += '<div class="muted" style="margin-top:6px">Выберите яйцо для переролла — выбор запомнится для следующих разов:</div>';
+        html += '<div class="hive-eggs">';
+        for (const e of EGGS) {
+          const have = state.eggs[e.id] || 0;
+          html += '<button onclick="rollBeeInSlot(' + hiveSel + ',\'' + e.id + '\')">' + e.name + (have > 0 ? ' ×' + have : ' (' + fmt(e.price) + ' мёда)') + '</button>';
+        }
+        html += '</div>';
+        html += '<div style="margin-top:6px"><button class="alt" onclick="releaseBee(' + hiveSel + ')">Убрать (+' + fmt(refund) + ')</button>' +
+          ' <button onclick="hiveCancel()">Отмена</button></div>';
+      }
+      html += '</div>';
+    } else {
+      html += '<div class="muted">Нажмите на пчелу, чтобы убрать её или перероллить яйцом</div>';
     }
   }
   panel.innerHTML = html;
@@ -238,6 +268,24 @@ function buyGuard(id) {
 function shopRow(name, desc, price, owned, onclick) {
   return '<div class="shop-row"><div><b>' + name + '</b><div class="muted">' + desc + '</div></div>' +
     '<div>' + (owned ? '<span class="owned">куплено</span>' : '<button onclick="' + onclick + '">' + fmt(price) + ' мёда</button>') + '</div></div>';
+}
+
+let hiveSel = -1;
+
+function selectBee(i) {
+  hiveSel = (i >= 0 && i < state.bees.length) ? i : -1;
+  renderShop();
+}
+
+function hiveCancel() {
+  hiveSel = -1;
+  renderShop();
+}
+
+function forgetHatchEgg() {
+  state.hatchEgg = null;
+  msg('Запомненное яйцо забыто — при следующем ролле спросят заново');
+  renderShop();
 }
 
 function craftItem(id) {

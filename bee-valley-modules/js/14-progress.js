@@ -36,6 +36,33 @@ function hatchEgg(eggId, free) {
   return true;
 }
 
+// переролл ячейки улья яйцом: съедает яйцо из инвентаря (иначе покупает за мёд),
+// первый выбор яйца запоминается в state.hatchEgg — дальше роллы идут без вопроса
+function rollBeeInSlot(index, eggId) {
+  const egg = EGGS.find(e => e.id === eggId);
+  if (!egg) return false;
+  const cur = state.bees[index];
+  if (!cur) { msg('Эта ячейка пуста'); return false; }
+  if ((state.eggs[eggId] || 0) > 0) {
+    state.eggs[eggId]--;
+  } else {
+    if (state.honey < egg.price) { msg('Нет яиц «' + egg.name + '» и не хватает мёда (' + fmt(egg.price) + ')!'); return false; }
+    state.honey -= egg.price;
+  }
+  const res = rollBeeFromEgg(eggId);
+  const def = BEES[res.id];
+  const oldDef = BEES[cur.id];
+  state.bees[index] = newBee(res.id, res.gifted);
+  state.stats.beesHatched++;
+  const remembered = state.hatchEgg === eggId;
+  state.hatchEgg = eggId;
+  msg('Ячейка: ' + oldDef.name + ' → ' + def.name + (res.gifted ? ' (одарённая!)' : '') + (remembered ? '' : ' — яйцо «' + egg.name + '» запомнено'));
+  spawnParticles(HIVE.x, HIVE.y, RARITIES[def.rarity].hue, 14);
+  saveGame();
+  renderShop();
+  return true;
+}
+
 function releaseBee(index) {
   if (state.bees.length <= 1) { msg('Нельзя отпустить последнюю пчелу!'); return; }
   const bee = state.bees[index];
@@ -43,6 +70,7 @@ function releaseBee(index) {
   const refund = { common: 200, rare: 2000, epic: 15000, legendary: 100000, mythic: 600000 }[def.rarity];
   addHoney(refund);
   state.bees.splice(index, 1);
+  hiveSel = -1;
   msg(def.name + ' улетела. +' + fmt(refund) + ' мёда');
   saveGame();
   renderShop();

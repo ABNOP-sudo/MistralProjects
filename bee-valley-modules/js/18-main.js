@@ -90,7 +90,7 @@ if (typeof module !== 'undefined' && module.exports) {
     enterSpace, exitSpace, getSpaceMode: () => spaceMode,
     exportSaveCode, importSaveCode,
     getActiveSlot: () => activeSlot, setActiveSlot: (n) => { activeSlot = n; },
-    bomb, addPollen, hatchEgg, newBee, initFlowers, initMobs, killMob,
+    bomb, addPollen, hatchEgg, newBee, initFlowers, initMobs, killMob, rollBeeInSlot, releaseBee, selectBee, hiveCancel, forgetHatchEgg,
     getState: () => state,
     setState: (s) => { state = s; },
     getPlayer: () => player,

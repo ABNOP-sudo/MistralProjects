@@ -133,6 +133,23 @@
   .quest.done { opacity: 0.55; }
   .help { font-size: 12px; color: #cfe3c0; margin: 8px 0; text-align: center; }
   .wrap { position: relative; }
+  .hive-grid { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .hive-cell {
+    width: 76px; height: 64px; border-radius: 12px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; box-sizing: border-box; text-align: center;
+    border: 2px solid rgba(255,255,255,0.25);
+  }
+  .hive-cell:hover { filter: brightness(1.2); }
+  .hive-cell.sel { border-color: #ffcf4d; box-shadow: 0 0 8px rgba(255,207,77,0.8); }
+  .hive-cell .bname { font-size: 10px; line-height: 1.15; padding: 0 2px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.8); }
+  .hive-cell .bemoji { font-size: 20px; line-height: 1; }
+  .hive-cell.empty { background: #26332a; border-style: dashed; cursor: default; }
+  .hive-cell.empty .bname { color: #6d7f6d; }
+  .hive-cell.empty:hover { filter: none; }
+  .hive-menu { padding: 10px; margin: 8px 0; border-radius: 8px; background: rgba(255,207,77,0.08); border: 1px solid rgba(255,207,77,0.4); }
+  .hive-eggs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .hive-eggs button { font-size: 11px; padding: 5px 8px; }
 </style>
 </head>
 <body>
@@ -190,23 +207,23 @@
       <div id="amulet-body"></div>
     </div>
   </div>
-  <script src="js/01-data.js?v=20261206n"></script>
-  <script src="js/02-state.js?v=20261206n"></script>
-  <script src="js/03-world.js?v=20261206n"></script>
-  <script src="js/04-helpers.js?v=20261206n"></script>
-  <script src="js/05-amulets.js?v=20261206n"></script>
-  <script src="js/06-gather.js?v=20261206n"></script>
-  <script src="js/07-bees.js?v=20261206n"></script>
-  <script src="js/08-mobs.js?v=20261206n"></script>
-  <script src="js/09-space.js?v=20261206n"></script>
-  <script src="js/10-sprinklers.js?v=20261206n"></script>
-  <script src="js/11-abilities.js?v=20261206n"></script>
-  <script src="js/12-update.js?v=20261206n"></script>
-  <script src="js/13-save.js?v=20261206n"></script>
-  <script src="js/14-progress.js?v=20261206n"></script>
-  <script src="js/15-render.js?v=20261206n"></script>
-  <script src="js/16-ui.js?v=20261206n"></script>
-  <script src="js/17-input.js?v=20261206n"></script>
-  <script src="js/18-main.js?v=20261206n"></script>
+  <script src="js/01-data.js?v=20261206o"></script>
+  <script src="js/02-state.js?v=20261206o"></script>
+  <script src="js/03-world.js?v=20261206o"></script>
+  <script src="js/04-helpers.js?v=20261206o"></script>
+  <script src="js/05-amulets.js?v=20261206o"></script>
+  <script src="js/06-gather.js?v=20261206o"></script>
+  <script src="js/07-bees.js?v=20261206o"></script>
+  <script src="js/08-mobs.js?v=20261206o"></script>
+  <script src="js/09-space.js?v=20261206o"></script>
+  <script src="js/10-sprinklers.js?v=20261206o"></script>
+  <script src="js/11-abilities.js?v=20261206o"></script>
+  <script src="js/12-update.js?v=20261206o"></script>
+  <script src="js/13-save.js?v=20261206o"></script>
+  <script src="js/14-progress.js?v=20261206o"></script>
+  <script src="js/15-render.js?v=20261206o"></script>
+  <script src="js/16-ui.js?v=20261206o"></script>
+  <script src="js/17-input.js?v=20261206o"></script>
+  <script src="js/18-main.js?v=20261206o"></script>
 </body>
 </html>

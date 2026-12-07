@@ -28,6 +28,7 @@ function snapshotData() {
     fruits: state.fruits,
     items: state.items,
     crafting: state.crafting,
+    hatchEgg: state.hatchEgg,
   };
 }
 
@@ -84,6 +85,7 @@ function loadSlot(n) {
   state.crafting = s.crafting && CRAFTS.some(c => c.id === s.crafting.id)
     ? { id: s.crafting.id, left: Math.max(0, Number(s.crafting.left) || 0) }
     : null;
+  state.hatchEgg = EGGS.some(e => e.id === s.hatchEgg) ? s.hatchEgg : null;
   if (!state.polarQuest) newPolarQuest();
   else {
     // старые сейвы: квесты медведя больше не растут — нормализуем к базовой сложности,
