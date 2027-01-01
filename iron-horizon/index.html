@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Iron Horizon — an original browser combined-arms combat prototype.">
+  <title>Iron Horizon — Combined Arms</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <div id="viewport" aria-label="3D game viewport"></div>
+
+    <section id="hud" class="hidden" aria-label="Heads-up display">
+      <div class="hud-top panel">
+        <div><span class="eyebrow">OPERATION</span><strong id="mission-name">IRON FRONT</strong></div>
+        <div class="ticket-block"><span id="blue-tickets">300</span><small>ALLIED TICKETS</small></div>
+        <div class="ticket-block"><span id="red-tickets">300</span><small>OPFOR TICKETS</small></div>
+        <div><span class="eyebrow">SCORE</span><strong id="score">0000</strong></div>
+      </div>
+
+      <div id="crosshair" class="crosshair"><i></i><b></b><span></span></div>
+      <div id="lock-indicator" class="hidden"><span id="lock-text">NO LOCK</span><small id="lock-range"></small></div>
+      <div id="warning-banner" class="hidden">MISSILE LAUNCH WARNING</div>
+
+      <aside class="hud-left">
+        <div class="panel instrument-panel">
+          <div class="instrument"><span>SPEED</span><strong id="speed">000</strong><small id="speed-unit">KM/H</small></div>
+          <div class="instrument"><span>ALTITUDE</span><strong id="altitude">000</strong><small>METERS</small></div>
+          <div class="instrument"><span>HEADING</span><strong id="heading">000</strong><small>DEG</small></div>
+          <div class="instrument"><span>THROTTLE</span><strong id="throttle">100</strong><small>PERCENT</small></div>
+        </div>
+        <div class="panel sensor-panel">
+          <div class="panel-heading"><span>RADAR / RWR</span><button id="radar-mode" title="Toggle radar mode">SEARCH</button></div>
+          <canvas id="radar" width="230" height="230"></canvas>
+          <canvas id="rwr" width="230" height="130"></canvas>
+          <div id="sensor-status">NO EMITTERS</div>
+        </div>
+      </aside>
+
+      <aside class="hud-right">
+        <div class="panel damage-panel">
+          <div class="panel-heading"><span id="vehicle-name">VEHICLE</span><span id="health-text">100%</span></div>
+          <div class="health-track"><div id="health-bar"></div></div>
+          <div id="damage-modules">ALL SYSTEMS NOMINAL</div>
+          <div id="ammo-panel">READY</div>
+        </div>
+        <div class="panel feed-panel"><div class="panel-heading"><span>KILL FEED</span></div><div id="kill-feed"></div></div>
+      </aside>
+
+      <div class="hud-bottom panel">
+        <span id="context-help">WASD steer · Mouse aim · LMB fire · H help · P pause</span>
+        <span id="capture-status">CAPTURE POINTS 0/3</span>
+      </div>
+    </section>
+
+    <section id="main-menu" class="overlay menu-overlay">
+      <div class="menu-card hero-card">
+        <div class="brand-mark">IH</div>
+        <p class="eyebrow">ORIGINAL BROWSER COMBINED-ARMS PROTOTYPE</p>
+        <h1>IRON<br><span>HORIZON</span></h1>
+        <p class="lede">Pilot aircraft. Command armor. Hold the line together.</p>
+        <div class="menu-actions">
+          <button class="primary" data-mode="combined">Combined battle <span>→</span></button>
+          <button data-mode="air">Air battle <span>→</span></button>
+          <button data-mode="ground">Ground battle <span>→</span></button>
+          <button data-open="tech">Tech trees</button>
+          <button data-open="help">Controls &amp; field manual</button>
+        </div>
+        <p class="fine-print">Single-player vs AI · Three nations · 50 procedural tanks · No backend</p>
+      </div>
+      <div class="menu-side panel">
+        <span class="eyebrow">FIELD NOTE 01</span>
+        <h2>One battlefield.<br>Two dimensions.</h2>
+        <p>Capture objectives with armor while aircraft provide close air support. Radar, IR seekers, countermeasures, and angled armor all affect the fight.</p>
+        <div class="feature-row"><b>50</b><span>tank silhouettes</span></div>
+        <div class="feature-row"><b>03</b><span>nation tech trees</span></div>
+        <div class="feature-row"><b>60</b><span>target FPS</span></div>
+      </div>
+    </section>
+
+    <section id="spawn-menu" class="overlay hidden">
+      <div class="wide-card panel">
+        <div class="card-header"><div><p class="eyebrow">DEPLOYMENT</p><h2>Choose your vehicle</h2></div><button class="icon-button" data-close="spawn">×</button></div>
+        <div class="spawn-controls">
+          <label>NATION<select id="nation-select"><option value="USA">USA</option><option value="USSR">USSR / Russia</option><option value="Germany">Germany</option></select></label>
+          <div class="segmented"><button class="active" data-spawn-type="aircraft">Aircraft</button><button data-spawn-type="tank">Ground vehicle</button></div>
+          <label class="check-label"><input id="combined-toggle" type="checkbox" checked> Combined battle</label>
+        </div>
+        <div id="vehicle-list" class="vehicle-list"></div>
+        <div class="spawn-footer"><div id="selected-description">Select a vehicle.</div><button id="deploy-button" class="primary">Deploy →</button></div>
+      </div>
+    </section>
+
+    <section id="tech-menu" class="overlay hidden">
+      <div class="wide-card panel">
+        <div class="card-header"><div><p class="eyebrow">PROGRESSION</p><h2>Doctrine &amp; requisition</h2></div><button class="icon-button" data-close="tech">×</button></div>
+        <div class="resource-bar"><span>Salvage <b id="salvage-value">0</b></span><span>Doctrine stars <b id="doctrine-value">0</b></span><span class="fine-print">Progress is stored locally in this browser.</span></div>
+        <div id="tech-nation-tabs" class="segmented"></div>
+        <div id="tech-content" class="tech-content"></div>
+      </div>
+    </section>
+
+    <section id="help-menu" class="overlay hidden">
+      <div class="wide-card panel">
+        <div class="card-header"><div><p class="eyebrow">FIELD MANUAL</p><h2>Controls &amp; systems</h2></div><button class="icon-button" data-close="help">×</button></div>
+        <div class="help-grid">
+          <div><h3>Aircraft</h3><p>W/S pitch · A/D roll · Q/E rudder · Shift/Ctrl throttle</p><p>Mouse aim · LMB/Space guns · F bombs/rockets</p><p>R IR missile · T radar missile · L lock · Tab radar mode</p><p>C flares · X chaff · G gear · B airbrake · V flaps</p></div>
+          <div><h3>Ground vehicles</h3><p>W/S drive · A/D steer · Mouse traverse turret/gun</p><p>LMB/Space fire · L mark aircraft · 1–5 select shell · E repair</p><p>Angle hull armor. AP/APHE/HEAT/HE/APFSDS behave differently.</p></div>
+          <div><h3>Battlefield</h3><p>Capture flags with friendly vehicles nearby. Tickets bleed while the enemy holds more points.</p><p>Radar displays contacts and lock state. RWR shows emitter bearing and launch warnings.</p><p>Click the viewport to capture the mouse. Esc releases it.</p></div>
+        </div>
+        <h3>Remappable keys <small>Click a binding, then press a key.</small></h3>
+        <div id="bindings" class="bindings"></div>
+      </div>
+    </section>
+
+    <section id="pause-menu" class="overlay hidden">
+      <div class="menu-card panel pause-card"><p class="eyebrow">SIMULATION PAUSED</p><h2>Take a breath.</h2><button id="resume-button" class="primary">Resume</button><button data-open="help">Controls</button><button id="quit-button">Return to lobby</button></div>
+    </section>
+
+    <div id="toast" class="toast hidden"></div>
+  </div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
