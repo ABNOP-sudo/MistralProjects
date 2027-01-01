@@ -3,7 +3,7 @@ const REPO_NAME = 'MistralProjects';
 
 const ALWAYS_HIDDEN = new Set(['assets', 'index.html', 'README.md']);
 
-const FALLBACK_PROJECTS = ['bee-valley-modules', 'zombie-survival'];
+const FALLBACK_PROJECTS = ['bee-valley-modules', 'zombie-survival', 'iron-horizon'];
 
 const escapeHtml = (s) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
